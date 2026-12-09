@@ -127,31 +127,6 @@
     }
   }
 
-  // ---------------------------------------------------------------- the driver display
-  const HEAD_TO = { L: 'left', R: 'right', U: 'top', D: 'bottom' };
-  function frame(inner) {
-    const outer = inner === 'r' ? 'l' : 'r', way = inner === 'r' ? 'L' : 'R';
-    return [[`v ${inner} up`, 'U', 0], [`v ${inner} dn`, 'D', 0], ['h t', way, 1], ['h b', way, 1], [`v ${outer} up`, 'D', 2], [`v ${outer} dn`, 'U', 2]]
-      .map(([cls, w, phase]) => `<span class="fe ${cls}" data-way="${w}" data-phase="${phase}" aria-hidden="true"><span class="fh" style="background:linear-gradient(to ${HEAD_TO[w]}, rgb(255 255 255 / 0), #FFFFFF)"></span></span>`).join('');
-  }
-  function readout(name, val, side, attrs, cls) {
-    const tag = attrs ? 'button' : 'div';
-    return `<${tag} class="readout${side === 'r' ? ' r' : ''}"${attrs ? ' ' + attrs : ''}>${frame(side === 'l' ? 'r' : 'l')}<span class="ro-name">${name}</span><span class="ro-val${cls ? ' ' + cls : ''}">${val}</span></${tag}>`;
-  }
-  /** Four readouts round a figure, as on the car's instrument display. */
-  function hero(o) {
-    const fig = money(o.value);
-    return `
-      <section class="hero" aria-label="${esc(o.aria || o.label)}">
-        <div class="ro-row top">${o.tl}${o.tr}</div>
-        <div class="hero-lbl">${o.label}</div>
-        <div class="hero-total${o.value < 0 ? ' short' : ''}" data-n="${isFinite(o.value) ? Math.round(o.value) : ''}" style="--len:${fig.length}">${fig}</div>
-        <div class="hero-unit"><span class="line a" aria-hidden="true"></span><span class="unit">${o.unit}</span><span class="line b" aria-hidden="true"></span></div>
-        <div class="ro-row bottom">${o.bl}${o.br}</div>
-      </section>`;
-  }
-  const withPct = (v, share) => `${money(v)}${share != null ? `<small>${pct(share)}</small>` : ''}`;
-
   // ---------------------------------------------------------------- the planner
   function lineDetail(p, l, c, m) {
     if (l.kind === 'weekly') {
@@ -192,15 +167,19 @@
       </section>`;
   }
 
-  /** Where a month's income goes: spent, saved, owed and left over (or how much it is short). */
-  function split(mo) {
-    const parts = [['expense', mo.expense, T('Expenses')], ['saving', mo.saving, T('Savings')], ['debt', mo.debt, T('Debt')]];
-    if (mo.surplus > 0) parts.push(['surplus', mo.surplus, T('Left over')]);
+  /**
+   * Where a month's income goes: one bar of what is spent, saved and owed (and left over), and under it the month's
+   * figures, each part's swatch beside its share. A month that spends more than it earns says by how much it is short.
+   */
+  function split(mo, m) {
+    const parts = [['expense', mo.expense, T('Expenses'), mo.expensePct], ['saving', mo.saving, T('Savings'), mo.savingPct], ['debt', mo.debt, T('Debt'), mo.debtPct]];
+    const shown = parts.concat(mo.surplus > 0 ? [['surplus', mo.surplus]] : []).filter((x) => x[1] > 0);
     const whole = Math.max(mo.income, mo.expense + mo.saving + mo.debt);
-    const bar = whole > 0 ? parts.filter((x) => x[1] > 0).map(([k, v]) => `<span style="flex:${v};background:var(--${k})"></span>`).join('') : '<span style="flex:1;background:var(--edge)"></span>';
-    const keys = parts.map(([k, v, name]) => `<span><i style="background:var(--${k})"></i>${name}<b>${pct(mo.income > 0 ? v / mo.income : null)}</b></span>`).join('') +
-      (mo.surplus < 0 ? `<span><i style="background:var(--short)"></i>${T('Short')}<b>${money(-mo.surplus)}</b></span>` : '');
-    return `<section class="split" aria-label="${T('Where the income goes')}"><span class="lbl b">${T('Where the income goes')}</span><div class="bar">${bar}</div><div class="keys">${keys}</div></section>`;
+    const bar = whole > 0 && shown.length ? shown.map(([k, v]) => `<span style="flex:${v};background:var(--${k})"></span>`).join('') : '<span style="flex:1;background:var(--edge)"></span>';
+    const cell = (name, v, key, cls) => `<div><span class="lbl">${key ? `<i style="background:var(--${key})" aria-hidden="true"></i>` : ''}${name}</span><span class="fig${cls || ''}" data-n="${Math.round(v)}">${money(v)}</span></div>`;
+    const left = mo.surplus < 0 ? cell(T('Short'), -mo.surplus, 'short', ' short') : cell(T('Left over'), mo.surplus, mo.surplus > 0 ? 'surplus' : null);
+    const figs = cell(T('Income'), mo.income) + left + parts.map(([k, v, name, share]) => cell(share != null ? `${name} · ${pct(share)}` : name, v, k)).join('');
+    return `<section class="split" aria-label="${T('Where the income goes')}"><span class="lbl b">${T('Where the income goes')} · ${esc(monthName(m))}</span><div class="bar">${bar}</div><div class="ytotals">${figs}</div></section>`;
   }
 
   /** The year in twelve columns: each month's spending, saving and debt stacked, a line at its income. */
@@ -238,7 +217,6 @@
     const n = nowPeriod();
     const years = strip('years', S.plans.map((x) => ({ id: x.id, label: String(x.year), on: x.id === p.id, attrs: `data-act="open-plan" data-id="${esc(x.id)}"` })), '', T('Planners'));
     const months = strip('months', c.months.map((x, i) => ({ id: i, label: esc(monthName(i)), on: i === m, now: n.year === p.year && n.month === i, attrs: `data-act="month" data-m="${i}"` })), 'months', T('Months'));
-    const unit = `${esc(settings().currency)} · ${esc(monthName(m))}`;
     return `
       ${restoreNotice()}
       <div class="head">
@@ -251,14 +229,7 @@
       </div>
       ${years}
       ${months}
-      ${hero({
-        label: mo.surplus < 0 ? T('Short') : T('Left over'), aria: T('Left over this month'), value: mo.surplus, unit,
-        tl: readout(T('Income'), money(mo.income), 'l'),
-        tr: readout(T('Expenses'), withPct(mo.expense, mo.expensePct), 'r'),
-        bl: readout(T('Savings'), withPct(mo.saving, mo.savingPct), 'l'),
-        br: readout(T('Debt'), withPct(mo.debt, mo.debtPct), 'r'),
-      })}
-      ${split(mo)}
+      ${split(mo, m)}
       <div class="facts">
         <button class="fact" data-act="open" data-dlg="weeks" aria-label="${T('How the weeks are counted')}">
           <span class="lbl">${T('Weeks')}${icon('info')}</span><div class="fact-fig">${mo.weeks}</div><div class="fact-note">${esc(range(mo.period))}</div>
@@ -296,25 +267,32 @@
       </button>`;
     }).join('');
     const add = `<button class="row add" data-act="open" data-dlg="track" data-key="env-add">${icon('plus', { cls: 'plus' })}<span class="words"><span class="name">${T('Track another expense')}</span></span></button>`;
+    // the whole period at the head of the list: spent so far, as a share of all the budgets
+    const share = sp.budget > 0 ? sp.spent / sp.budget : null;
+    const total = `<div class="row total" data-key="env-total">
+        <span class="words"><span class="name">${isNow ? T('Spent so far') : T('Spent')}</span>
+          <span class="detail">${share != null ? T('{p} of {budget}', { p: pct(share), budget: money(sp.budget) }) : T('Nothing budgeted')}${sp.over ? ' · ' + T('{n} over budget', { n: sp.over }) : ''}</span>
+          <div class="track${sp.spent > sp.budget ? ' over' : ''}" aria-hidden="true"><span style="width:${Math.min(100, (share || 0) * 100)}%"></span></div></span>
+        <span class="value">${money(sp.spent)}</span>
+      </div>`;
+    // the period's other expenses, ticked off on the Balance page
+    const owed = sp.bills.filter((x) => x.amount > 0);
+    const bills = owed.length ? `<div class="card list" style="margin-top:var(--gap)"><button class="row" data-act="tab" data-tab="balance" data-key="bills-link">
+        <span class="words"><span class="name">${T('Bills to pay')}</span><span class="detail">${T('{n} of {m} still to pay', { n: owed.filter((x) => !x.paid).length, m: owed.length })}</span></span>
+        <span class="value${sp.unpaid ? '' : ' zero'}">${money(sp.unpaid)}</span>${icon('chevron', { cls: 'chev' })}</button></div>` : '';
     const noPlan = !sp.plan ? `<p class="hint">${T('There is no {y} planner yet, so budgets start at nothing. Add one on the Planner page.', { y: per.year })}</p>` : '';
     return `
       <div class="head">
         <div class="head-text">
           <span class="kicker">${isNow ? T('Spending · this pay period') : T('Spending · a past pay period')}</span>
           <h1 class="title">${esc(monthName(per.month, 'long'))}</h1>
-          <span class="sub">${esc(range(per))}${isNow ? ' · ' + T('{n} days to payday', { n: daysLeft }) : ''}</span>
+          <span class="sub">${esc(range(per))}${isNow ? ` · ${T('{n} days to payday', { n: daysLeft })} · ${T('{v} a day', { v: money(Math.max(0, sp.budget - sp.spent) / daysLeft) })}` : ''}</span>
         </div>
       </div>
       ${periods}
-      ${hero({
-        label: T('Left to spend'), value: sp.budget - sp.spent, unit: `${esc(settings().currency)} · ${esc(monthName(per.month))}`,
-        tl: readout(T('Budget'), money(sp.budget), 'l'),
-        tr: readout(T('Spent'), withPct(sp.spent, sp.budget > 0 ? sp.spent / sp.budget : null), 'r'),
-        bl: readout(isNow ? T('A day') : T('Over budget'), isNow ? money(Math.max(0, sp.budget - sp.spent) / daysLeft) : String(sp.over), 'l'),
-        br: readout(T('Bills to pay'), money(sp.unpaid), 'r', 'data-act="tab" data-tab="balance"'),
-      })}
       <div class="sec-head"><h2 class="section">${T('Budgets')}</h2><span class="sec-sum">${money(sp.left)}<small>${T('left')}</small></span></div>
-      <div class="card list">${env}${add}</div>
+      <div class="card list">${total}${env}${add}</div>
+      ${bills}
       ${noPlan}
       <p class="hint">${T("A budget is the planner's amount for this month, unless you set your own for this period. Expenses you don't track here are bills: tick them off on the Balance page.")}</p>`;
   }
@@ -342,14 +320,7 @@
     const add = (dlg, label) => `<button class="row add" data-act="add" data-what="${dlg}" data-key="add-${dlg}">${icon('plus', { cls: 'plus' })}<span class="words"><span class="name">${label}</span></span></button>`;
     return `
       <div class="head"><div class="head-text"><span class="kicker">${T('Balance · today')}</span><h1 class="title">${T('Balance')}</h1>
-        <span class="sub">${T('What you have, less what is set aside, is free to use')}</span></div></div>
-      ${hero({
-        label: T('Free to use'), value: b.free, unit: esc(settings().currency),
-        tl: readout(T('You have'), money(b.have), 'l'),
-        tr: readout(T('Set aside'), money(b.setAside), 'r'),
-        bl: readout(T('Saved'), money(b.saved), 'l'),
-        br: readout(T('Still to spend'), money(sp.left + sp.unpaid), 'r', 'data-act="tab" data-tab="spending"'),
-      })}
+        <span class="sub">${T('{free} free to use: {have} you have, less {aside} set aside', { free: `<b class="${b.free < 0 ? 'short' : ''}">${money(b.free)}</b>`, have: money(b.have), aside: money(b.setAside) })}</span></div></div>
       <div class="sec-head"><h2 class="section">${T('Accounts')}</h2><span class="sec-sum">${money(b.have)}</span></div>
       <div class="card list">${accounts}${add('account', T('Add account'))}</div>
       <div class="sec-head"><h2 class="section">${T('Still to spend this period')}</h2><span class="sec-sum">${money(sp.left + sp.unpaid)}</span></div>
@@ -732,13 +703,15 @@
   const together = (delay, step) => (i) => MO.SETTLED - delay - i * step;
   function arrive(tab) {
     const page = $('#page-' + tab);
-    const h = page && $('.hero', page);
-    if (h) MO.boot(h, fmt);
-    if (tab === 'planner') { MO.ignite($$('.split .bar span', page), 300, 70, together(300, 70)); growColumns(page); }
+    if (tab === 'planner') { MO.ignite($$('.split .bar span', page), 300, 70, together(300, 70)); countFigs(page, 300, MO.SETTLED - 300); growColumns(page); }
     if (tab === 'spending') {
       const tracks = $$('.track span', page), step = Math.min(40, 360 / Math.max(1, tracks.length));
       MO.fill(tracks, 380, step, together(380, step));
     }
+  }
+  /** The month's figures under its bar count up, landing with it. */
+  function countFigs(page, delay, duration) {
+    $$('.split .fig', page).forEach((el) => MO.countUp(el, fmt, delay, duration));
   }
   function growColumns(page) {
     $$('.ycol', page).forEach((col, i) => MO.fill($$('span', col), 300 + i * 30, 0, MO.SETTLED - 300 - i * 30));
@@ -853,7 +826,7 @@
         if (m === shownMonth(p)) return;
         ui.month = m;
         render(); centreChips(true);
-        MO.at(tap, () => { const h = $('#page-planner .hero'); if (h) MO.countUp($('.hero-total', h), fmt, 0, 700); MO.ignite($$('#page-planner .split .bar span'), 0, 60, 600); });
+        MO.at(tap, () => { const page = $('#page-planner'); countFigs(page, 0, 700); MO.ignite($$('.split .bar span', page), 0, 60, 600); });
         return;
       }
       case 'period': ui.periodKey = el.dataset.keyPeriod === nowKey() ? null : el.dataset.keyPeriod; render(); centreChips(true); MO.at(tap, () => arrive('spending')); return;

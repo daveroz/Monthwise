@@ -153,39 +153,7 @@ h1, h2, p { margin: 0; }
   overflow: hidden; pointer-events: none; transition: transform 460ms var(--ease), width 460ms var(--ease); }
 .strip-frame.still { transition: none; }
 
-/* ------------------------------------------------------------------ the total: the driver display */
-.hero { position: relative; height: 262px; background: var(--card); overflow: hidden; container-type: inline-size; }
-.ro-row { position: absolute; left: 16px; right: 16px; display: flex; justify-content: space-between; }
-.ro-row.top { top: 16px; }
-.ro-row.bottom { bottom: 16px; }
-.readout { all: unset; box-sizing: border-box; position: relative; display: block; width: min(136px, calc(50% - 10px)); padding: 8px 9px 9px; }
-.readout.r { text-align: right; }
-button.readout { cursor: pointer; }
-button.readout:active { background: #181818; }
-button.readout:focus-visible { outline: 1.5px solid var(--accent); outline-offset: 2px; }
-.ro-name { display: block; font: 500 10px/1.2 var(--font); letter-spacing: 0.08em; text-transform: uppercase; color: var(--label); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ro-name .icon { width: 10px; height: 10px; margin-left: 4px; vertical-align: -1px; }
-.ro-val { display: block; margin-top: 4px; font: 500 17px/1.15 var(--fig); letter-spacing: -0.01em; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* a frame drawn in its own thin grey line: each edge a 7 px band with the 1 px line down its middle, in which the
-   start-up's bright head runs (js/motion.js); at rest the bands are whole and the heads hidden */
-.fe { position: absolute; pointer-events: none; }
-.fe.h { left: 0; right: 0; height: 7px; background: linear-gradient(to bottom, transparent 3px, var(--edge) 3px, var(--edge) 4px, transparent 4px); }
-.fe.h.t { top: -3px; } .fe.h.b { bottom: -3px; }
-.fe.v { width: 7px; background: linear-gradient(to right, transparent 3px, var(--edge) 3px, var(--edge) 4px, transparent 4px); }
-.fe.v.l { left: -3px; } .fe.v.r { right: -3px; }
-.fe.v.up { top: 0; height: calc(50% + 1px); } .fe.v.dn { top: 50%; height: 50%; }
-.fh { position: absolute; opacity: 0; filter: drop-shadow(0 0 2px rgb(255 255 255 / 0.8)); }
-.fe.h .fh { top: 3px; width: 20px; height: 1px; }
-.fe.v .fh { left: 3px; width: 1px; height: 12px; }
-.hero-lbl { position: absolute; left: 0; right: 0; top: 92px; text-align: center; font: 700 11px/1 var(--font); letter-spacing: 0.12em; text-transform: uppercase; color: var(--label); }
-.hero-total { position: absolute; left: 12px; right: 12px; top: 112px; text-align: center; font: 700 44px/1 var(--font); letter-spacing: -0.02em; color: var(--ink); white-space: nowrap;
-  font-size: min(44px, calc((100cqw - 24px) / (var(--len, 10) * 0.6))); }
-.hero-unit { position: absolute; left: 40px; right: 40px; top: 166px; display: flex; align-items: center; gap: 12px; }
-.hero-unit .line { flex: 1; height: 1px; background: var(--accent); }
-.hero-unit .line.a { transform-origin: 100% 50%; } .hero-unit .line.b { transform-origin: 0 50%; }
-.hero-unit .unit { font-size: 12px; letter-spacing: 0.12em; }
-
-/* ------------------------------------------------------------------ facts under the display */
+/* ------------------------------------------------------------------ facts under the income bar */
 .facts { margin-top: var(--gap); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
 .fact { padding: 14px 12px 14px 14px; background: var(--card); container-type: inline-size; }
 .step-line { margin-top: 10px; display: flex; align-items: center; gap: 6px; }
@@ -248,9 +216,6 @@ button.st-explain .info { display: inline-block; width: 13px; height: 13px; marg
 button.st-explain:focus-visible { outline: 1.5px solid var(--accent); outline-offset: 2px; }
 .parts { margin-top: 14px; height: 6px; display: flex; gap: 2px; }
 .parts span { min-width: 3px; transform-origin: 0 50%; }
-.keys { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px 16px; font: 400 12px/1.2 var(--font); color: var(--soft); }
-.keys > span { display: inline-flex; align-items: center; gap: 6px; }
-.keys i { width: 8px; height: 8px; flex: none; }
 
 /* ------------------------------------------------------------------ the summary */
 .sum-card { padding: 20px; }
@@ -373,16 +338,17 @@ button.st-explain:focus-visible { outline: 1.5px solid var(--accent); outline-of
 .strip.months .chip { padding: 0 13px; font-size: 11px; }
 .chip .now { display: inline-block; width: 4px; height: 4px; margin-left: 6px; vertical-align: 2px; background: var(--accent); }
 
-/* the hero's centre figure turns clay when the month spends more than it brings in */
-.hero-total.short, .fig.short, .value.short, .ro-val.short { color: var(--short); }
-.hero-lbl b { color: var(--ink); font-weight: 700; }
-.ro-val small { font: 500 11px/1 var(--font); color: var(--label); margin-left: 5px; letter-spacing: 0; }
+/* a figure turns clay when the month spends more than it brings in, or nothing is left free */
+.fig.short, .value.short, .sub b.short { color: var(--short); }
+/* the line under a page's title can carry its key figure */
+.sub b { font-weight: 500; color: var(--ink); }
 
 /* where the month's income goes: one bar, one colour a kind of money */
 .split { margin-top: var(--gap); padding: 16px; background: var(--card); }
 .split .bar { margin-top: 12px; height: 14px; }
-.split .keys { margin-top: 12px; }
-.split .keys b { color: var(--ink); font-weight: 500; margin-left: 2px; }
+/* under it, the month's figures, as under the year's columns; each part's swatch beside its name */
+.split .ytotals { row-gap: 16px; }
+.ytotals .lbl i { display: inline-block; width: 8px; height: 8px; margin-right: 6px; vertical-align: 0; }
 
 .fact .fact-fig { margin-top: 10px; font: 500 24px/1 var(--fig); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fact .fact-note { margin-top: 6px; font: 400 12px/1.35 var(--font); color: var(--soft); }

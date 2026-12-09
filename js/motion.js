@@ -1,7 +1,6 @@
 /*
- * The planner's motion, after the car's lights and its start-up: lines drawn out from the middle, frames traced by a
- * small bright point that leaves the frame's own grey line behind, the figure counting up, pages rising from the
- * bottom, a light opening along the top and gliding along the tab bar, a glint through a switch, a light running
+ * The planner's motion, after the car's lights: bars lighting up and columns growing, figures counting up, pages
+ * rising from the bottom, a light opening along the top and gliding along the tab bar, a glint through a switch, a light running
  * once round a round button. All of it with the Web Animations API, so the page's redraws (js/morph.js rewrites
  * attributes) never cut an animation short, and every animation ends where the page already is: nothing is left
  * applied afterwards. With "reduce motion" on, nothing moves and numbers show straight away.
@@ -39,8 +38,6 @@
     for (const a of el.getAnimations ? el.getAnimations() : []) if (!o || !o.pseudoElement || a.effect && a.effect.pseudoElement === o.pseudoElement) a.cancel();
     return run(el, frames, Object.assign({ easing: EASE, fill: 'backwards' }, o));
   }
-  const fadeIn = [{ opacity: 0 }, { opacity: 1 }];
-  const lightUp = [{ opacity: 0, filter: 'blur(4px)' }, { opacity: 1, filter: 'blur(0)' }];
 
   // ---------------------------------------------------------------- numbers that count up
   const counts = new Set();
@@ -92,40 +89,6 @@
     countUp(root.querySelector('.sum-fig .total'), format, CHART.count, SETTLED - CHART.count);
     ignite(root.querySelectorAll('.bar span'), CHART.bar, CHART.barStep, until(CHART.bar, CHART.barStep));
     fill(root.querySelectorAll('.band-track span'), CHART.rows, CHART.rowStep, until(CHART.rows, CHART.rowStep));
-  }
-
-  // ---------------------------------------------------------------- the start-up of the driver display
-  /*
-   * The light appears on the inner sides of the four readouts at once, runs out along their top and bottom edges as
-   * the accent lines under the figure draw out with it, and closes on their outer sides; then the words, the
-   * readings and the total, which counts up.
-   */
-  const CLIP = { L: ['inset(0 0 0 100%)', 'inset(0 0 0 0)'], R: ['inset(0 100% 0 0)', 'inset(0 0 0 0)'],
-    U: ['inset(100% 0 0 0)', 'inset(0 0 0 0)'], D: ['inset(0 0 100% 0)', 'inset(0 0 0 0)'] };
-  const HEAD = { L: 'left', R: 'right', U: 'top', D: 'bottom' };
-  const PHASE = [[120, 'ease-in', 0], [350, 'linear', 120], [170, 'ease-out', 470]];
-
-  function boot(hero, format) {
-    if (!hero) return;
-    const D = 200;
-    for (const fe of hero.querySelectorAll('.fe')) {
-      const way = fe.dataset.way, [dur, easing, at] = PHASE[+fe.dataset.phase || 0], delay = D + at;
-      play(fe, CLIP[way].map((c) => ({ clipPath: c })), { duration: dur, easing, delay });
-      const head = fe.querySelector('.fh'), side = HEAD[way];
-      if (head && !still()) {
-        // the head runs with its edge's easing; its fade keeps its own linear clock: out at once at a corner, where
-        // the next edge's head takes over, slowly where the light closes
-        play(head, [{ [side]: '100%' }, { [side]: '0%' }], { duration: dur, easing, delay });
-        run(head, [{ opacity: 1 }, { opacity: 1, offset: fe.dataset.phase === '2' ? 0.7 : 0.999 }, { opacity: 0 }], { duration: dur, delay, fill: 'backwards' });
-      }
-    }
-    for (const line of hero.querySelectorAll('.hero-unit .line')) play(line, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 350, easing: 'linear', delay: 315 });
-    for (const n of hero.querySelectorAll('.ro-name')) play(n, fadeIn, { duration: 320, easing: 'ease', delay: D + 360 });
-    for (const v of hero.querySelectorAll('.ro-val')) play(v, lightUp, { duration: 360, easing: 'ease', delay: D + 390 });
-    for (const w of hero.querySelectorAll('.hero-lbl, .hero-unit .unit')) play(w, fadeIn, { duration: 300, easing: 'ease', delay: 420 });
-    const total = hero.querySelector('.hero-total');
-    play(total, lightUp, { duration: 390, easing: 'ease', delay: 495 });
-    countUp(total, format, 495, SETTLED - 495); // done as the summary's chart settles
   }
 
   // ---------------------------------------------------------------- pages
@@ -181,5 +144,5 @@
     Array.from(spans).forEach((s, i) => play(s, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: lasting(duration, i, 820), easing: LAND, delay: (delay || 0) + i * (step == null ? 90 : step) }));
   }
 
-  root.Motion = { at, boot, chart, countUp, pageIn, rise, navigate, glint, ring, roll, ignite, fill, still, SETTLED };
+  root.Motion = { at, chart, countUp, pageIn, rise, navigate, glint, ring, roll, ignite, fill, still, SETTLED };
 })(typeof window !== 'undefined' ? window : globalThis);

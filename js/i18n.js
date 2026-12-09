@@ -39,7 +39,7 @@
     'Restore it from Google Drive or a file in Settings, or start filling in this planner.':
       'Restáurala desde Google Drive o un archivo en Ajustes, o empieza a llenar este planeador.',
     'Start fresh': 'Empezar de cero', 'Planners': 'Planeadores', 'Months': 'Meses', 'Manage this planner': 'Administrar este planeador',
-    'payday the {d}': 'pago el {d}', 'New planner': 'Planeador nuevo', 'Left over this month': 'Sobrante de este mes',
+    'payday the {d}': 'pago el {d}', 'New planner': 'Planeador nuevo',
     'How the weeks are counted': 'Cómo se cuentan las semanas', 'Weeks': 'Semanas',
     'How debt capacity is worked out': 'Cómo se calcula la capacidad de endeudamiento', 'Debt capacity': 'Capacidad de endeudamiento',
     '{p} of the salary': '{p} del salario',
@@ -85,8 +85,12 @@
     'There is no {y} planner yet, so budgets start at nothing. Add one on the Planner page.':
       'Aún no hay planeador de {y}, así que los presupuestos empiezan en cero. Agrega uno en la página Planeador.',
     'Spending · this pay period': 'Gastos · este periodo de pago', 'Spending · a past pay period': 'Gastos · un periodo pasado',
-    '{n} days to payday': 'faltan {n} días para el pago', 'Left to spend': 'Queda por gastar', 'Budget': 'Presupuesto',
-    'Spent': 'Gastado', 'A day': 'Por día', 'Over budget': 'Sobre el presupuesto', 'Bills to pay': 'Por pagar',
+    '{n} days to payday': 'faltan {n} días para el pago',
+    'Spent': 'Gastado', 'Bills to pay': 'Por pagar',
+    '{v} a day': '{v} por día', 'Spent so far': 'Gastado hasta ahora', '{p} of {budget}': '{p} de {budget}',
+    'Nothing budgeted': 'Nada presupuestado', '{n} over budget': '{n} pasados del presupuesto',
+    '{n} of {m} still to pay': '{n} de {m} por pagar',
+    '{free} free to use: {have} you have, less {aside} set aside': '{free} libres: tienes {have}, menos {aside} apartados',
     'Budgets': 'Presupuestos',
     "A budget is the planner's amount for this month, unless you set your own for this period. Expenses you don't track here are bills: tick them off on the Balance page.":
       'Un presupuesto es el monto del planeador para este mes, a menos que pongas uno propio para este periodo. Los gastos que no llevas aquí son facturas: márcalas en la página Balance.',
@@ -101,8 +105,7 @@
 
     // balance
     'By December: {v}': 'A diciembre: {v}', 'Savings account': 'Cuenta de ahorros', 'Estimate': 'Estimado',
-    'Balance · today': 'Balance · hoy', 'What you have, less what is set aside, is free to use': 'Lo que tienes, menos lo apartado, queda libre',
-    'Free to use': 'Libre', 'You have': 'Tienes', 'Set aside': 'Apartado', 'Saved': 'Ahorrado', 'Still to spend': 'Por gastar',
+    'Balance · today': 'Balance · hoy', 'Saved': 'Ahorrado',
     'Accounts': 'Cuentas', 'Add account': 'Agregar cuenta', 'Still to spend this period': 'Por gastar en este periodo',
     'Left in the budgets': 'Lo que queda en los presupuestos', 'Tick a bill once it is paid.': 'Marca una factura cuando la pagues.',
     'Add savings pot': 'Agregar bolsillo de ahorro', 'Funds': 'Fondos', 'Add fund': 'Agregar fondo', 'Add salary': 'Agregar salario',
