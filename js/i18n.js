@@ -1,0 +1,202 @@
+/*
+ * Monthwise's words in English and Spanish. The language follows the phone: the Android app passes on the app's own
+ * language (which can be set apart from the phone's on Android 13 and later), and the browser its first language.
+ * Spanish of any region gets Spanish; everything else gets English.
+ *
+ *   T('Left over')                       the phrase in the current language (English is the key)
+ *   T('payday the {d}', { d: 25 })       with its blanks filled in
+ *   n(4, 'week')                         a count and its noun: "4 weeks", "4 semanas"
+ *
+ * Amounts keep Nova's digits (16,500,000) in both languages. Names you type (lines, accounts) stay as typed.
+ * Loaded by the page and by Node's tests (tests/i18n.test.js checks every phrase has its Spanish).
+ */
+(function (root) {
+  const ES = {
+    // pages and the tab bar
+    'Planner': 'Planeador', 'Spending': 'Gastos', 'Balance': 'Balance', 'Settings': 'Ajustes', 'Pages': 'Páginas',
+
+    // a new planner's first lines and accounts (js/store.js)
+    'Salary': 'Salario', 'Rent': 'Arriendo', 'Groceries': 'Mercado', 'Transport': 'Transporte', 'Bills': 'Servicios',
+    'Phone and internet': 'Celular e internet', 'Emergency fund': 'Fondo de emergencia', 'Credit card': 'Tarjeta de crédito',
+    'Debit card': 'Tarjeta débito', 'Cash': 'Efectivo',
+
+    // times
+    'never': 'nunca', 'just now': 'justo ahora', '{n} min ago': 'hace {n} min', '{n} h ago': 'hace {n} h',
+
+    // amounts and sums
+    "That sum doesn't add up": 'Esa suma no da un resultado', 'Done': 'Listo', 'OK': 'OK', 'Cancel': 'Cancelar',
+    'Create': 'Crear', 'Delete': 'Eliminar', 'Remove': 'Quitar', 'Add': 'Agregar', 'Restore': 'Restaurar', 'Untitled': 'Sin nombre',
+
+    // the planner
+    'Income': 'Ingresos', 'Expenses': 'Gastos', 'Savings': 'Ahorros', 'Debt': 'Deudas',
+    'income': 'ingreso', 'expense': 'gasto', 'saving': 'ahorro', 'debt': 'deuda',
+    'Add income': 'Agregar ingreso', 'Add expense': 'Agregar gasto', 'Add saving': 'Agregar ahorro', 'Add debt': 'Agregar deuda',
+    'Weekly': 'Semanal', ', rounded up': ', redondeado hacia arriba', 'Same as {line}': 'Igual que {line}',
+    'Every month': 'Cada mes', 'Not set': 'Sin valor', 'Changes by month': 'Cambia según el mes', 'Tracked': 'Con presupuesto',
+    'Left over': 'Sobrante', 'left over': 'sobrante', 'Short': 'Faltante', 'Where the income goes': 'A dónde va el ingreso',
+    'The year': 'El año',
+    'Coming from a backup?': '¿Vienes de una copia de seguridad?',
+    'Restore it from Google Drive or a file in Settings, or start filling in this planner.':
+      'Restáurala desde Google Drive o un archivo en Ajustes, o empieza a llenar este planeador.',
+    'Start fresh': 'Empezar de cero', 'Planners': 'Planeadores', 'Months': 'Meses', 'Manage this planner': 'Administrar este planeador',
+    'payday the {d}': 'pago el {d}', 'New planner': 'Planeador nuevo', 'Left over this month': 'Sobrante de este mes',
+    'How the weeks are counted': 'Cómo se cuentan las semanas', 'Weeks': 'Semanas',
+    'How debt capacity is worked out': 'Cómo se calcula la capacidad de endeudamiento', 'Debt capacity': 'Capacidad de endeudamiento',
+    '{p} of the salary': '{p} del salario',
+    'Each month runs from its payday to the next one. Weekly lines count the Sundays in between.':
+      'Cada mes va de su día de pago al siguiente. Las líneas semanales cuentan los domingos que hay entre ambos.',
+
+    // a line
+    'Amount': 'Monto', 'Same as': 'Igual a', 'Name': 'Nombre', 'What it is': 'Qué es', 'Kind': 'Tipo', 'Each month': 'Cada mes',
+    'Numbers': 'Números', 'Sums': 'Sumas', 'Same every month': 'Igual todos los meses', 'All 12': 'Los 12',
+    'Sums work as in a spreadsheet: 1200000+350000, or ROUNDUP(480000+113050,-3). Switch to Sums for a keyboard with + and ×.':
+      'Las sumas funcionan como en una hoja de cálculo: 1200000+350000, o ROUNDUP(480000+113050,-3). Cambia a Sumas para un teclado con + y ×.',
+    'Each time': 'Cada vez', 'Times a week': 'Veces por semana', 'Once less': 'Una vez menos', 'Once more': 'Una vez más',
+    'Round up': 'Redondear', 'As it comes': 'Tal cual', 'To the thousand': 'Al millar', 'Note': 'Nota',
+    'Public transport and a car ride…': 'Transporte público y un carro…', 'The same as': 'Igual a', 'No': 'No',
+    'Counts as salary': 'Cuenta como salario', 'A bill': 'Una factura', 'Track a budget': 'Llevar un presupuesto',
+    'Section': 'Sección', 'Move up': 'Subir', 'Delete this line': 'Eliminar esta línea', 'New line': 'Línea nueva',
+    '{v} in {y}': '{v} en {y}',
+
+    // planners
+    'The usual lines, empty': 'Las líneas de siempre, vacías', 'A copy of {y}': 'Una copia de {y}',
+    'One planner a year; add as many as you like': 'Un planeador por año; agrega todos los que quieras', 'Year': 'Año',
+    'There is a planner for this year already': 'Ya hay un planeador para este año', 'Its months start on payday': 'Sus meses empiezan el día de pago',
+    'A year earlier': 'Un año antes', 'A year later': 'Un año después', 'Start from': 'Empezar con',
+    "A copy keeps every line and amount; weekly lines follow the new year's weeks.":
+      'Una copia conserva cada línea y monto; las líneas semanales siguen las semanas del año nuevo.',
+    '{n} lines · left over {v} in the year': '{n} líneas · sobrante de {v} en el año',
+    'Move this planner to another year': 'Pasar este planeador a otro año', 'Copy to {y}': 'Copiar a {y}',
+    'Delete this planner': 'Eliminar este planeador', 'Delete {y}?': '¿Eliminar {y}?',
+    'Its lines and amounts go. Spending and balance stay.': 'Se van sus líneas y montos. Los gastos y el balance se quedan.',
+
+    // weeks and debt capacity
+    'Weeks in {m}': 'Semanas de {m}',
+    '{m} runs from its payday, {a}, to the next one, {b}. It has {n}: the Sundays in between, as the workbook counted them. Weekly lines multiply by this.':
+      '{m} va de su día de pago, {a}, al siguiente, {b}. Tiene {n}: los domingos que hay entre ambos, como los contaba el libro. Las líneas semanales se multiplican por esto.',
+    'Payday is the {d}; on a weekend it moves as set in Settings.': 'El pago es el {d}; si cae en fin de semana se mueve según Ajustes.',
+    'What is left of the salary after expenses, times {p}: how much a month a new loan could take.':
+      'Lo que queda del salario después de los gastos, por {p}: cuánto al mes podría tomar un crédito nuevo.',
+    '{p} of the salary. The salary is the income line marked Salary.': '{p} del salario. El salario es la línea de ingreso marcada como Salario.',
+
+    // spending
+    'Pay periods': 'Periodos de pago', 'Own budget': 'Presupuesto propio', '{spent} of {budget}': '{spent} de {budget}',
+    'over': 'de más', 'left': 'quedan', 'Track another expense': 'Llevar otro gasto',
+    'There is no {y} planner yet, so budgets start at nothing. Add one on the Planner page.':
+      'Aún no hay planeador de {y}, así que los presupuestos empiezan en cero. Agrega uno en la página Planeador.',
+    'Spending · this pay period': 'Gastos · este periodo de pago', 'Spending · a past pay period': 'Gastos · un periodo pasado',
+    '{n} days to payday': 'faltan {n} días para el pago', 'Left to spend': 'Queda por gastar', 'Budget': 'Presupuesto',
+    'Spent': 'Gastado', 'A day': 'Por día', 'Over budget': 'Sobre el presupuesto', 'Bills to pay': 'Por pagar',
+    'Budgets': 'Presupuestos',
+    "A budget is the planner's amount for this month, unless you set your own for this period. Expenses you don't track here are bills: tick them off on the Balance page.":
+      'Un presupuesto es el monto del planeador para este mes, a menos que pongas uno propio para este periodo. Los gastos que no llevas aquí son facturas: márcalas en la página Balance.',
+    'Expense': 'Gasto', 'No date': 'Sin fecha', '{spent} of {budget} · {left} left': '{spent} de {budget} · quedan {left}',
+    'Budget this period': 'Presupuesto de este periodo', "Plan's": 'El del plan',
+    'The planner has {v} for this month.': 'El planeador tiene {v} para este mes.',
+    'This expense is not in the planner for this year.': 'Este gasto no está en el planeador de este año.',
+    'Nothing spent yet': 'Nada gastado aún', 'Stop tracking': 'Dejar de llevarlo', 'New expense': 'Gasto nuevo', 'For': 'Para',
+    'What': 'Qué', 'Lunch, a taxi…': 'Almuerzo, un taxi…', 'Day': 'Día', 'Delete this expense': 'Eliminar este gasto',
+    'Track an expense': 'Llevar un gasto', 'Its budget comes from the {y} planner': 'Su presupuesto sale del planeador de {y}',
+    'Every expense in the planner is tracked already.': 'Ya llevas todos los gastos del planeador.',
+
+    // balance
+    'By December: {v}': 'A diciembre: {v}', 'Savings account': 'Cuenta de ahorros', 'Estimate': 'Estimado',
+    'Balance · today': 'Balance · hoy', 'What you have, less what is set aside, is free to use': 'Lo que tienes, menos lo apartado, queda libre',
+    'Free to use': 'Libre', 'You have': 'Tienes', 'Set aside': 'Apartado', 'Saved': 'Ahorrado', 'Still to spend': 'Por gastar',
+    'Accounts': 'Cuentas', 'Add account': 'Agregar cuenta', 'Still to spend this period': 'Por gastar en este periodo',
+    'Left in the budgets': 'Lo que queda en los presupuestos', 'Tick a bill once it is paid.': 'Marca una factura cuando la pagues.',
+    'Add savings pot': 'Agregar bolsillo de ahorro', 'Funds': 'Fondos', 'Add fund': 'Agregar fondo', 'Add salary': 'Agregar salario',
+    'To spend from': 'Para gastar', 'Owed on a card': 'Deuda de tarjeta', 'Investment, not counted': 'Inversión, no se cuenta',
+    'To spend': 'Para gastar', 'Card debt': 'Tarjeta', 'Invested': 'Inversión',
+    'Counts in what you have.': 'Cuenta en lo que tienes.', 'Counts in what you have, and as saved.': 'Cuenta en lo que tienes, y como ahorro.',
+    'What you owe on it comes off what you have.': 'Lo que debes en ella se resta de lo que tienes.',
+    "Kept apart: it isn't counted in what you have, but a savings pot can count on it.":
+      'Va aparte: no se cuenta en lo que tienes, pero un bolsillo de ahorro puede contar con ella.',
+    'New account': 'Cuenta nueva', 'Debit card, cash…': 'Tarjeta débito, efectivo…', 'Owed': 'Deuda', 'Delete this account': 'Eliminar esta cuenta',
+    'The latest salary': 'El último salario', 'An amount': 'Un monto', 'New savings pot': 'Bolsillo de ahorro nuevo',
+    'Mortgage, a trip…': 'Vivienda, un viaje…', 'Fed by the planner line': 'Alimentado por la línea del planeador', 'None': 'Ninguna',
+    'Also counts on': 'También cuenta con',
+    '{saved} saved + {extras} + {toCome} still to come from the planner this year':
+      '{saved} ahorrado + {extras} + {toCome} que faltan del planeador este año',
+    'Delete this pot': 'Eliminar este bolsillo', 'Account': 'Cuenta', 'Fund': 'Fondo', 'From the salary history': 'Del historial de salarios',
+    'Typed in': 'Escrito a mano', "Added to the pot's year-end estimate": 'Se suma al estimado de fin de año del bolsillo',
+    'A bonus…': 'Una prima…', 'New fund': 'Fondo nuevo', 'Pension fund…': 'Fondo de pensiones…', 'Value': 'Valor',
+    'Pension': 'Pensión', 'Severance': 'Cesantías', 'Other': 'Otro', 'Delete this fund': 'Eliminar este fondo',
+    'New salary': 'Salario nuevo', '{p} on the one before': '{p} sobre el anterior', 'Company': 'Empresa', 'Where': 'Dónde',
+    'Since': 'Desde', 'Actual': 'Real', 'Rise on the one before': 'Aumento sobre el anterior', 'Estimated': 'Estimado',
+    'Monthly salary': 'Salario mensual',
+
+    // settings and backups
+    'Google Drive': 'Google Drive',
+    'Backups to Google Drive run in the Android app. Here, keep a backup file instead.':
+      'Las copias a Google Drive funcionan en la app de Android. Aquí, guarda un archivo de copia.',
+    'Working…': 'Trabajando…', 'Not connected. Connect it once, then backups run on their own.':
+      'Sin conectar. Conéctalo una vez y las copias se hacen solas.',
+    'Last try failed: {e}': 'Falló el último intento: {e}', 'Last backup {when} · {size}': 'Última copia {when} · {size}',
+    'No backup yet': 'Aún no hay copias', 'Off': 'Nunca', 'Daily': 'Diaria', 'Monthly': 'Mensual',
+    'Wi-Fi only': 'Solo Wi-Fi', 'Any network': 'Cualquier red', 'Back up now': 'Copiar ahora', 'Disconnect': 'Desconectar',
+    'Connect Google Drive': 'Conectar Google Drive',
+    "Google hasn't been told about this app yet, so it can't let it into Drive. It takes a one-time setup in Google Cloud (see the README); it asks for these two:":
+      'Google aún no conoce esta app, así que no la deja entrar a Drive. Hace falta configurarla una vez en Google Cloud (ver el README); pide estos dos datos:',
+    'Backups, payday and money': 'Copias, día de pago y dinero', 'Google Drive backup': 'Copia en Google Drive',
+    'Like a chat app: a copy of everything goes to your own Google Drive, in a Monthwise folder, as often as you choose. Android also keeps the app in its own phone backup.':
+      'Como en una app de chat: una copia de todo va a tu propio Google Drive, en una carpeta Monthwise, tan seguido como elijas. Android también guarda la app en la copia del teléfono.',
+    'Backup file': 'Archivo de copia', 'Save a backup': 'Guardar una copia', 'Restore from a file': 'Restaurar desde un archivo',
+    'A backup holds every planner, budget, expense, account and salary. Restoring one replaces what is on this phone.':
+      'Una copia guarda cada planeador, presupuesto, gasto, cuenta y salario. Restaurar una reemplaza lo que hay en este teléfono.',
+    'Payday': 'Día de pago', 'Day of the month': 'Día del mes', 'The month runs from this day to the same day next month':
+      'El mes va de este día al mismo día del mes siguiente',
+    'A day earlier': 'Un día antes', 'A day later': 'Un día después', 'Friday before': 'Viernes antes', 'Monday after': 'Lunes después',
+    'Same day': 'El mismo día',
+    "When payday falls on a weekend, it moves to the Friday before (or the Monday after). Changing it changes every month's weeks.":
+      'Si el pago cae en fin de semana, se mueve al viernes anterior (o al lunes siguiente). Cambiarlo cambia las semanas de cada mes.',
+    'Money': 'Dinero', 'Currency': 'Moneda',
+    'Debt capacity is what is left of the salary after expenses, times this share: what a new loan could take each month.':
+      'La capacidad de endeudamiento es lo que queda del salario después de los gastos, por este porcentaje: lo que un crédito nuevo podría tomar cada mes.',
+    'Your figures stay on this phone, and in your own Google Drive if you turn backups on. Monthwise has no server.':
+      'Tus cifras se quedan en este teléfono, y en tu propio Google Drive si activas las copias. Monthwise no tiene servidor.',
+    'Restore this backup?': '¿Restaurar esta copia?', 'From Google Drive': 'Desde Google Drive',
+    'It replaces everything on this phone with the backup: {plans}.': 'Reemplaza todo lo que hay en este teléfono por la copia: {plans}.',
+    'planners for {y}': 'planeadores de {y}', 'no planners': 'sin planeadores', 'Made {when}.': 'Hecha el {when}.',
+    "Couldn't restore": 'No se pudo restaurar',
+    "That isn't a Monthwise backup. Save one from Settings, or make one from the workbook with tools/import_workbook.py.":
+      'Esa no es una copia de Monthwise. Guarda una desde Ajustes, o crea una desde el libro con tools/import_workbook.py.',
+    'Restored': 'Restaurado', 'Everything from the backup is on this phone now.': 'Todo lo de la copia ya está en este teléfono.',
+  };
+
+  /** Count words: [English one, English many, Spanish one, Spanish many]. */
+  const NOUNS = {
+    week: ['week', 'weeks', 'semana', 'semanas'], wk: ['wk', 'wks', 'sem', 'sem'], time: ['time', 'times', 'vez', 'veces'],
+    line: ['line', 'lines', 'línea', 'líneas'],
+  };
+
+  /** 'es' when the app or the browser is set to Spanish, else 'en'. */
+  function detect() {
+    try {
+      const fromApp = root.MonthAndroid && typeof root.MonthAndroid.locale === 'function' ? root.MonthAndroid.locale() : '';
+      const nav = typeof navigator !== 'undefined' ? navigator : {};
+      const first = fromApp || (nav.languages && nav.languages[0]) || nav.language || '';
+      return /^es(?![a-z])/i.test(String(first).trim()) ? 'es' : 'en'; // es, es-CO, es_419
+    } catch (e) {
+      return 'en';
+    }
+  }
+
+  let lang = detect();
+  const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+
+  function T(phrase, vars) {
+    let out = lang === 'es' && has(ES, phrase) ? ES[phrase] : phrase;
+    if (vars) out = out.replace(/\{(\w+)\}/g, (m, k) => (vars[k] != null ? vars[k] : m));
+    return out;
+  }
+
+  function n(count, noun) {
+    const w = NOUNS[noun] || [noun, noun + 's', noun, noun + 's'];
+    return `${count} ${w[(lang === 'es' ? 2 : 0) + (count === 1 ? 0 : 1)]}`;
+  }
+
+  const api = { T, n, ES, NOUNS, get lang() { return lang; }, setLang(l) { lang = l === 'es' ? 'es' : 'en'; } };
+  root.MonthI18n = api;
+  if (typeof module !== 'undefined') module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);

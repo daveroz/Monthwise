@@ -1,0 +1,108 @@
+name: Build APK
+# Builds Monthwise's Android app on every push (and on demand from the Actions tab). Every run uploads Monthwise.apk
+# as an artifact. Runs on the default branch that are signed with the fixed key also publish it to the "latest"
+# release, which gives a stable download link that always has the newest build:
+# https://github.com/daveroz/Finance_Manager/releases/download/latest/Monthwise.apk
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write # to publish the APK on the release
+
+concurrency:
+  group: build-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Test the calculations and the translations
+        run: node --test tests/*.test.js
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+
+      # One repository secret signs the APK: SIGNING_KEYSTORE_BASE64, holding the keystore's password, a colon, then the
+      # keystore in base64 (see README.md). Without it the APK is signed with a throwaway key, so it can't install over
+      # an existing one, and Google Drive won't know it.
+      - name: Signing key
+        env:
+          KEYSTORE: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE" ]; then
+            echo "::warning::The SIGNING_KEYSTORE_BASE64 secret isn't set, so this APK is signed with a throwaway key and won't be published to the release. See README.md."
+            exit 0
+          fi
+          # spaces or line breaks pasted along with the secret would corrupt it: drop them
+          raw=$(printf '%s' "$KEYSTORE" | tr -d '[:space:]')
+          case "$raw" in
+            *:*) pass=${raw%%:*}; raw=${raw#*:} ;;   # password:keystore (base64 has no colons)
+            *) pass= ;;
+          esac
+          if [ -z "$pass" ]; then
+            echo "::error::SIGNING_KEYSTORE_BASE64 holds the keystore but not its password. Update it with the whole of SIGNING_KEYSTORE_BASE64.txt (it starts with the password and a colon)."
+            exit 1
+          fi
+          echo "::add-mask::$pass"
+          printf '%s' "$raw" | base64 -d > "$RUNNER_TEMP/signing.keystore"
+          echo "Keystore: $(wc -c < "$RUNNER_TEMP/signing.keystore") bytes, SHA-256 $(sha256sum "$RUNNER_TEMP/signing.keystore" | cut -c1-16)…"
+          # says plainly what's wrong, instead of Gradle's "keystore password was incorrect" deep in the build
+          if ! STORE_PASS="$pass" keytool -list -keystore "$RUNNER_TEMP/signing.keystore" -storepass:env STORE_PASS -alias monthwise > /dev/null 2>&1; then
+            echo "::error::The signing key won't open with this password, or isn't Monthwise's. Update SIGNING_KEYSTORE_BASE64 with the whole of SIGNING_KEYSTORE_BASE64.txt."
+            exit 1
+          fi
+          echo "The signing key opens."
+          {
+            echo "SIGNING_KEYSTORE_FILE=$RUNNER_TEMP/signing.keystore"
+            echo "SIGNING_KEYSTORE_PASSWORD=$pass"
+            echo "SIGNED_WITH_FIXED_KEY=true"
+          } >> "$GITHUB_ENV"
+
+      - name: Assemble release APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease
+
+      - name: Name the APK
+        run: cp android/app/build/outputs/apk/release/app-release.apk Monthwise.apk
+
+      # the SHA-1 is what Google Cloud asks for to let the app into Google Drive (README.md, "Google Drive backups")
+      - name: Show version and signing key
+        run: |
+          version="1.0.$GITHUB_RUN_NUMBER"
+          echo "APP_VERSION=$version" >> "$GITHUB_ENV"
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          {
+            echo "### Monthwise $version"
+            echo '```'
+            "$apksigner" verify --print-certs Monthwise.apk | grep -E 'SHA-1|SHA-256'
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          path: Monthwise.apk
+          archive: false # download the APK itself, not a zip
+
+      - name: Publish to the latest release
+        if: env.SIGNED_WITH_FIXED_KEY == 'true' && github.ref_name == github.event.repository.default_branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          title="Monthwise $APP_VERSION"
+          notes="Built from ${GITHUB_SHA::7}. Installs over the previous version (same signing key)."
+          if gh release view latest > /dev/null 2>&1; then
+            gh release upload latest Monthwise.apk --clobber
+            gh release edit latest --title "$title" --notes "$notes"
+          else
+            gh release create latest Monthwise.apk --title "$title" --notes "$notes" --target "$GITHUB_SHA"
+          fi

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android's own backup (Android 11 and earlier): only the copy of your figures the app keeps for it, not the
+     browser storage behind the page or the Drive settings (a new phone connects to Drive again). -->
+<full-backup-content>
+    <include domain="file" path="backup/snapshot.json" />
+</full-backup-content>

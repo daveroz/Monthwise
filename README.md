@@ -1,0 +1,111 @@
+# Monthwise
+
+A year's money, month by month, on the phone: the Finance Book workbook as an app, in Nova's look (black, steps of
+grey, one clay accent, the car's lights in its motion). English and Spanish, following the phone.
+
+**Install:** [Monthwise.apk](https://github.com/daveroz/Finance_Manager/releases/download/latest/Monthwise.apk), the
+newest build, signed with the same key every time, so each one installs over the last.
+
+| Page | What it holds | From the workbook |
+|---|---|---|
+| **Planner** | One planner a year, as many years as you like (a strip of years at the top, **+** for a new one, empty or a copy of another). Each month: income, expenses, savings and debt round what is left over; where the income goes; weeks and debt capacity; the year in twelve columns; every line, tap to change it. | *Planner* and *Planner 2027* |
+| **Spending** | The pay period running now (and earlier ones): each tracked expense's budget, what has gone, what is left, and a day's worth until payday. **Add expense** floats at the bottom. | *Expense Control* |
+| **Balance** | What you have, what is set aside (savings, budgets left, bills not yet paid) and what is free; accounts; bills to tick off; savings pots and their December estimates; funds; the salary over the years. | *Balance Tracker* |
+| **Settings** | Google Drive backups, backup files, payday, currency, debt capacity. | |
+
+## The workbook's formulas, as the app works them out
+
+All of it is in [`js/model.js`](js/model.js), tested in [`tests/model.test.js`](tests/model.test.js).
+
+- **Pay periods.** "January" is the money paid on 25 January, spent until the February payday. A payday on a
+  Saturday or Sunday moves to the Friday before (Settings: or the Monday after, or not at all).
+- **Weeks.** A month's weeks are the Sundays from its payday to the next, both counted:
+  `NETWORKDAYS.INTL(payday, next payday, "1111110")`. 2026 has 5, 4, 4, 5, 4, 4, 5, 4, 4, 5, 4, 5.
+- **Lines.** Each line is one of three kinds:
+  - *Amount*: a figure per month, or a sum as in a spreadsheet (`1200000+350000`,
+    `ROUNDUP(480000+(95000*1.19),-3)`), kept as typed and shown worked out;
+  - *Weekly*: so much each time × times a week × the month's weeks, rounded up to the thousand if asked
+    (`=ROUNDUP((B3*3)*B5,-3)`);
+  - *Same as*: another line's amounts (an allowance, spent as it comes in).
+- **Totals.** Income, expenses, savings and debt, each as a share of income; left over = income − (expenses +
+  savings + debt); debt capacity = (salary − expenses) × 35% (Settings), and its share of the salary.
+- **Budgets.** A tracked expense's budget is the planner's amount for that month, unless you set your own for the
+  period. Left = budget − what was spent. One change from the workbook: an envelope
+  spent past its budget counts as nothing left, rather than taking its overspend out of the others.
+- **Balance.** What you have = spending accounts + savings accounts − card debt (investments such as term deposits
+  are kept apart). Set aside = savings + what is left in the budgets + bills not ticked off. Free = what you have − set aside.
+- **Savings pots.** By December = saved + what it counts on (an account, a fund, the latest salary, an amount) +
+  the planner's savings line for the paydays still ahead this year.
+- **Salaries.** In date order; an estimate is the one before it plus a rise (15%).
+
+## Bringing in the workbook
+
+Your figures never go into this repository. To start the app with them, turn the workbook into a backup file on
+your computer and restore it in the app (Settings, **Restore from a file**):
+
+```sh
+pip install openpyxl
+python3 tools/import_workbook.py Finance_Book.xlsx monthwise-backup.json
+node tests/check_import.js monthwise-backup.json     # every figure against the workbook's own
+```
+
+The importer reads both planner sheets, Expense Control (tracked expenses, budgets you changed, what was spent) and
+Balance Tracker (accounts, pots, funds, salaries, bills already paid). `check_import.js` works out every figure the
+app shows and compares it with what the workbook saved: 983 of them for Finance Book.
+
+## Google Drive backups
+
+Like a chat app: connect a Google account once (Settings, **Connect Google Drive**), pick how often (daily, weekly,
+monthly) and whether only on Wi-Fi, and a copy of everything goes to a **Monthwise** folder in that Drive, replacing
+the last one (Drive keeps earlier versions for 30 days: right-click, *Manage versions*). It runs on its own, with the
+app closed. On a new phone, install the app, connect the same account, and it offers the backup before anything
+replaces it. Android's own phone backup keeps a copy too.
+
+The app asks for `drive.file` only: it sees the files it made, nothing else in the Drive.
+
+**One-time setup in Google Cloud.** Google only lets an app into Drive once it knows the app. This takes ten
+minutes, once, and the same project serves the trip planner too:
+
+1. Go to [console.cloud.google.com](https://console.cloud.google.com), sign in, and create a project (for example
+   "My apps").
+2. *APIs & Services → Library*: find **Google Drive API** and press **Enable**.
+3. *Google Auth Platform* (or *OAuth consent screen*): **Get started**; app name "Monthwise", your email as support
+   and contact; audience **External**. Under *Data access*, **Add or remove scopes** and add
+   `https://www.googleapis.com/auth/drive.file`. Under *Audience*, press **Publish app** (it goes straight to *In
+   production*: `drive.file` needs no review by Google). Left in *Testing*, only test users can connect and Google
+   asks again every week.
+4. *Clients* (or *Credentials → Create credentials → OAuth client ID*): type **Android**.
+   - Monthwise: package name `app.monthwise`, SHA-1 `7E:E2:C3:50:06:42:C1:40:E1:F4:0C:99:68:20:C5:DB:9A:2C:08:88`
+   - Trip planner: another Android client, package name `app.tripplanner`, SHA-1
+     `91:9B:91:9C:A5:92:C2:3E:43:61:96:1D:FE:1B:06:EE:3E:AA:04:28`
+
+   No client secret or file to download: Google recognises the app by its package and signing key. If the setup is
+   missing, the app's Settings say so and show the package name and SHA-1 to type in. Each build's summary on the
+   Actions tab shows the SHA-1 too.
+
+## Building
+
+GitHub Actions builds the APK on every push ([`.github/workflows/build.yml`](.github/workflows/build.yml)): it runs
+the tests, signs the APK and, on `main`, publishes it to the *latest* release. One repository secret signs it:
+
+- **SIGNING_KEYSTORE_BASE64**: the keystore's password, a colon, then the keystore in base64, on one line (made
+  with `keytool -genkeypair -alias monthwise …`; the file is kept outside the repository, never in it). Add it under
+  *Settings → Secrets and variables → Actions → New repository secret*.
+
+Without it, builds are signed with a throwaway key: they install, but not over a signed one, and Google Drive won't
+know them.
+
+## Working on it
+
+```sh
+python3 -m http.server 8080      # the web app at http://localhost:8080 (backups to a file; Drive is in the APK)
+npm test                         # the formulas and the translations
+python3 tools/app_icon.py month res android/app/src/main/res     # the app icon, from Nova's family
+```
+
+- `js/model.js`: the arithmetic; `js/store.js`: what is kept, and backups; `js/app.js`: the pages;
+  `js/i18n.js`: English and Spanish; `js/motion.js`, `js/morph.js`: Nova's motion and patching.
+- `android/`: the app around the page (a WebView serving the bundled files), with the Drive backups in
+  `DriveBackup.java` and the schedule in `BackupJob.java`.
+- `vendor/nova/icons/icons.js`: Nova 2's line icons, from [Nova_Visuals](https://github.com/daveroz/Nova_Visuals).
+- Fonts: Jost (SIL Open Font License, `fonts/JOST-OFL.txt`); Futura 100 is used where the phone has it.

@@ -1,0 +1,173 @@
+// The workbook's arithmetic, checked on made-up figures (the real ones never leave your phone).
+const test = require('node:test');
+const assert = require('node:assert');
+require('../js/model.js');
+const M = globalThis.MonthModel;
+
+const S = { payday: 25, shift: 'before', capacity: 0.35 };
+const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+test('sums work as in a spreadsheet', () => {
+  assert.strictEqual(M.calc('1200000+350000'), 1550000);
+  assert.strictEqual(M.calc('=ROUNDUP(480000+(95000*1.19),-3)'), 594000);
+  assert.strictEqual(M.calc('ROUNDUP((8450+12000)*3*4,-3)'), 246000);
+  assert.strictEqual(M.calc('1,894,000 + 6000'), 1900000);
+  assert.strictEqual(M.calc('100 × 3 ÷ 4'), 75);
+  assert.strictEqual(M.calc('3 x 4'), 12);
+  assert.strictEqual(M.calc('10%*200'), 20);
+  assert.strictEqual(M.calc('MAX(1,5,3)+MIN(2,4)+SUM(1,1)'), 9);
+  assert.ok(Number.isNaN(M.calc('5+')));
+  assert.ok(Number.isNaN(M.calc('NOPE(1)')));
+  assert.strictEqual(M.isFormula('1200000+350000'), true);
+  assert.strictEqual(M.isFormula('1,250,000'), false);
+  assert.strictEqual(M.isFormula('-500'), false);
+});
+
+test('rounding goes away from zero, as ROUNDUP does', () => {
+  assert.strictEqual(M.roundAway(656660, -3, 'up'), 657000);
+  assert.strictEqual(M.roundAway(656000, -3, 'up'), 656000);
+  assert.strictEqual(M.roundAway(-1200, -3, 'up'), -2000);
+  assert.strictEqual(M.roundAway(1500, -3, 'half'), 2000);
+  assert.strictEqual(M.roundAway(1999, -3, 'down'), 1000);
+});
+
+test('a payday on a weekend moves to the Friday before', () => {
+  assert.strictEqual(ymd(M.payday(2026, 3, S)), '2026-04-24'); // 25 April 2026 is a Saturday
+  assert.strictEqual(ymd(M.payday(2026, 9, S)), '2026-10-23'); // 25 October 2026 is a Sunday
+  assert.strictEqual(ymd(M.payday(2026, 9, { ...S, shift: 'after' })), '2026-10-26');
+  assert.strictEqual(ymd(M.payday(2026, 9, { ...S, shift: 'none' })), '2026-10-25');
+  assert.strictEqual(ymd(M.payday(2026, 1, { ...S, payday: 31 })), '2026-02-27'); // the month's last day, a Saturday
+});
+
+test("a month's weeks are the Sundays from its payday to the next, as the workbook counts them", () => {
+  assert.deepStrictEqual(Array.from({ length: 12 }, (_, m) => M.weeks(2026, m, S)), [5, 4, 4, 5, 4, 4, 5, 4, 4, 5, 4, 5]);
+  assert.deepStrictEqual(Array.from({ length: 12 }, (_, m) => M.weeks(2027, m, S)), [4, 4, 4, 5, 4, 4, 5, 4, 5, 4, 4, 5]);
+  const p = M.period(2026, 10, S);
+  assert.strictEqual(ymd(p.start), '2026-11-25');
+  assert.strictEqual(ymd(p.end), '2026-12-24');
+});
+
+test('a day belongs to the pay period of the payday before it', () => {
+  assert.deepStrictEqual(M.periodOf(new Date(2026, 11, 9), S), { year: 2026, month: 10 });
+  assert.deepStrictEqual(M.periodOf(new Date(2026, 11, 24), S), { year: 2026, month: 10 });
+  assert.deepStrictEqual(M.periodOf(new Date(2026, 11, 25), S), { year: 2026, month: 11 });
+  assert.deepStrictEqual(M.periodOf(new Date(2026, 9, 23), S), { year: 2026, month: 9 }); // October's payday, moved off Sunday the 25th
+  assert.deepStrictEqual(M.periodOf(new Date(2027, 0, 10), S), { year: 2026, month: 11 });
+  assert.strictEqual(M.periodKey(2026, 10), '2026-11');
+  assert.deepStrictEqual(M.keyPeriod('2026-11'), { year: 2026, month: 10 });
+});
+
+const plan = () => ({
+  id: 'p', year: 2026,
+  lines: [
+    { id: 'sal', group: 'income', name: 'Salary', kind: 'fixed', v: new Array(12).fill(10000000), salary: true },
+    { id: 'pass', group: 'income', name: 'Pass', kind: 'fixed', v: new Array(12).fill(500000) },
+    { id: 'rent', group: 'expense', name: 'Rent', kind: 'fixed', v: new Array(12).fill(2000000) },
+    { id: 'bus', group: 'expense', name: 'Bus', kind: 'weekly', price: 8450 + 12000, times: 3, round: true, v: [] },
+    { id: 'lunch', group: 'expense', name: 'Lunch', kind: 'weekly', price: 45000, times: 2, round: false, v: [] },
+    { id: 'passx', group: 'expense', name: 'Pass spent', kind: 'link', link: 'pass', v: [] },
+    { id: 'home', group: 'saving', name: 'Home', kind: 'fixed', v: new Array(12).fill(3000000) },
+    { id: 'card', group: 'debt', name: 'Card', kind: 'fixed', v: new Array(12).fill(1000000) },
+  ],
+});
+
+test('weekly lines multiply by the weeks and round up to the thousand when asked', () => {
+  const c = M.computePlan(plan(), S);
+  assert.strictEqual(c.values.bus[0], 307000); // 20,450 × 3 × 5 = 306,750, rounded up
+  assert.strictEqual(c.values.bus[1], 246000); // × 4 weeks = 245,400
+  assert.strictEqual(c.values.lunch[0], 450000);
+  assert.strictEqual(c.values.lunch[1], 360000);
+  assert.deepStrictEqual(c.values.passx, c.values.pass);
+});
+
+test('totals, shares, what is left over and the debt capacity', () => {
+  const c = M.computePlan(plan(), S), m = c.months[1]; // February: 4 weeks
+  assert.strictEqual(m.income, 10500000);
+  assert.strictEqual(m.expense, 2000000 + 246000 + 360000 + 500000);
+  assert.strictEqual(m.saving, 3000000);
+  assert.strictEqual(m.debt, 1000000);
+  assert.strictEqual(m.surplus, 10500000 - (3106000 + 3000000 + 1000000));
+  assert.ok(Math.abs(m.expensePct - 3106000 / 10500000) < 1e-12);
+  assert.strictEqual(m.salary, 10000000);
+  assert.ok(Math.abs(m.capacity - (10000000 - 3106000) * 0.35) < 1e-6);
+  assert.ok(Math.abs(m.capacityPct - m.capacity / 10000000) < 1e-12);
+  assert.strictEqual(c.total.income, 12 * 10500000);
+  assert.strictEqual(c.total.surplus, c.months.reduce((a, x) => a + x.surplus, 0));
+});
+
+test('a line the same as another that points back at it is nothing, not a loop', () => {
+  const p = plan();
+  p.lines.push({ id: 'a', group: 'expense', name: 'A', kind: 'link', link: 'b' }, { id: 'b', group: 'expense', name: 'B', kind: 'link', link: 'a' });
+  const c = M.computePlan(p, S);
+  assert.deepStrictEqual(c.values.a, new Array(12).fill(0));
+});
+
+const state = () => ({
+  settings: S,
+  plans: [plan()],
+  spending: {
+    tracked: ['Bus', 'Lunch'],
+    periods: {
+      '2026-11': {
+        budgets: { Lunch: 300000 },
+        entries: [
+          { id: 'e1', envelope: 'Bus', amount: 100000 }, { id: 'e2', envelope: 'bus', amount: 50000 },
+          { id: 'e3', envelope: 'Lunch', amount: 350000 },
+        ],
+        paid: { Rent: true },
+      },
+    },
+  },
+  balance: {
+    accounts: [
+      { id: 'deb', name: 'Debit', kind: 'spending', amount: 9000000 },
+      { id: 'sav', name: 'Savings', kind: 'savings', amount: 500000 },
+      { id: 'cc', name: 'Card', kind: 'credit', amount: 1200000 },
+      { id: 'dep', name: 'Deposit', kind: 'investment', amount: 30000000 },
+    ],
+    pots: [{ id: 'pot', name: 'Home', saved: 4000000, line: 'home', extras: [{ kind: 'account', ref: 'dep' }, { kind: 'salary' }, { kind: 'amount', amount: 250000 }] }],
+    funds: [{ id: 'f', name: 'Pension', kind: 'pension', amount: 7000000 }],
+    salaries: [
+      { id: 's1', company: 'A', date: '2024-01-01', amount: 8000000 },
+      { id: 's2', company: 'A', date: '2025-01-01', amount: 10000000 },
+      { id: 's3', company: 'A', date: '2027-01-01', est: true, growth: 0.15 },
+    ],
+  },
+});
+
+test("a pay period's budgets: the plan's amount or your own, less what is spent; overspending takes nothing more", () => {
+  const sp = M.computeSpending(state(), '2026-11');
+  const bus = sp.envelopes.find((e) => e.name === 'Bus'), lunch = sp.envelopes.find((e) => e.name === 'Lunch');
+  assert.strictEqual(bus.budget, 246000); // November has 4 weeks
+  assert.strictEqual(bus.spent, 150000); // names match whatever their case
+  assert.strictEqual(bus.left, 96000);
+  assert.strictEqual(lunch.own, true);
+  assert.strictEqual(lunch.budget, 300000);
+  assert.strictEqual(lunch.left, -50000);
+  assert.strictEqual(sp.left, 96000); // Lunch's overspend doesn't eat into Bus
+  assert.strictEqual(sp.over, 1);
+  // the untracked expenses are bills: Rent is paid, Pass spent is not
+  assert.deepStrictEqual(sp.bills.map((b) => [b.name, b.paid]), [['Rent', true], ['Pass spent', false]]);
+  assert.strictEqual(sp.unpaid, 500000);
+});
+
+test('the balance: what you have, what is set aside, what is free, and each pot by December', () => {
+  const b = M.computeBalance(state(), new Date(2026, 11, 9));
+  assert.strictEqual(b.have, 9000000 + 500000 - 1200000);
+  assert.strictEqual(b.saved, 4000000 + 500000);
+  assert.strictEqual(b.setAside, 4500000 + 96000 + 500000);
+  assert.strictEqual(b.free, b.have - b.setAside);
+  assert.strictEqual(b.fundsTotal, 7000000);
+  assert.strictEqual(Math.round(b.latestSalary), 11500000); // the estimate: 15% on the one before
+  const pot = b.pots[0];
+  assert.strictEqual(pot.toCome, 3000000); // only December's payday is still ahead on 9 December
+  assert.strictEqual(Math.round(pot.estimate), 4000000 + 30000000 + 11500000 + 250000 + 3000000);
+});
+
+test('salaries in order, each estimate worked out from the one before', () => {
+  const h = M.salaryHistory(state().balance.salaries.slice().reverse());
+  assert.deepStrictEqual(h.map((r) => r.id), ['s1', 's2', 's3']);
+  assert.strictEqual(h[0].rise, null);
+  assert.ok(Math.abs(h[1].rise - 0.25) < 1e-12);
+  assert.ok(Math.abs(h[2].amount - 11500000) < 1e-6);
+});

@@ -1,0 +1,20 @@
+# the build
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.apk
+*.aab
+
+# never in the repository: signing keys, and your own figures (backups and the workbook they came from)
+*.keystore
+*.jks
+*.xlsx
+*.xls
+monthwise-backup*.json
+Monthwise backup*.json
+*.check.json
+
+__pycache__/
+node_modules/
+.DS_Store
