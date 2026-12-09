@@ -203,13 +203,12 @@
   function yearChart(c, m) {
     const cols = c.months.map((x, i) => capacityColumn(x, i, i === m)).join('');
     const names = c.months.map((x, i) => `<span${i === m ? ' class="on"' : ''}>${esc(monthName(i).slice(0, 3))}</span>`).join('');
-    const mo = c.months[m], out = mo.expense + mo.saving + mo.debt;
+    const mo = c.months[m];
     const cell = (name, v, key, cls) => `<div><span class="lbl">${key ? `<i style="background:var(--${key})" aria-hidden="true"></i>` : ''}${name}</span><span class="fig${cls || ''}" data-n="${Math.round(v)}">${money(v)}</span></div>`;
     const parts = [['expense', mo.expense, T('Expenses'), mo.expensePct], ['saving', mo.saving, T('Savings'), mo.savingPct], ['debt', mo.debt, T('Debt'), mo.debtPct]];
     const left = mo.surplus < 0 ? cell(T('Short'), -mo.surplus, 'short', ' short') : cell(T('Left over'), mo.surplus);
     const named = (name, share) => (share != null ? `${name} · ${pct(share)}` : name);
-    const figs = cell(T('Income'), mo.income) + left + parts.map(([k, v, name, share]) => cell(named(name, share), v, k)).join('')
-      + cell(named(T('Assigned'), mo.income > 0 ? out / mo.income : null), out);
+    const figs = cell(T('Income'), mo.income) + left + parts.map(([k, v, name, share]) => cell(named(name, share), v, k)).join('');
     const key = [['expense', T('Expenses')], ['saving', T('Savings')], ['debt', T('Debt')]].map(([k, name]) => `<span><i style="background:var(--${k})"></i>${name}</span>`).join('')
       + `<span><i class="free"></i>${T('Left over')}</span>`;
     return `<section class="ychart" aria-label="${T('Budget capacity')} · ${c.year}">
