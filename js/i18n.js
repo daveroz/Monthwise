@@ -43,7 +43,7 @@
       'Restáurala desde Google Drive o un archivo en Ajustes, o empieza a llenar este planeador.',
     'Start fresh': 'Empezar de cero', 'Planners': 'Planeadores', 'Months': 'Meses', 'Manage this planner': 'Administrar este planeador',
     'payday the {d}': 'pago el {d}', 'New planner': 'Planeador nuevo',
-    'How the weeks are counted': 'Cómo se cuentan las semanas', 'Weeks': 'Semanas',
+    'How the weeks are counted': 'Cómo se cuentan las semanas',
     'How debt capacity is worked out': 'Cómo se calcula la capacidad de endeudamiento', 'Debt capacity': 'Capacidad de endeudamiento',
     '{p} of the salary': '{p} del salario',
     'Each month runs from its payday to the next one. Weekly lines count the Sundays in between.':

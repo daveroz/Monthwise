@@ -158,19 +158,19 @@
           <span class="value${val ? '' : ' zero'}">${money(val)}</span>
         </button>`;
     }).join('');
+    // the debt a month could still take on sits with the debts
+    const mo = c.months[m];
+    const cap = g !== 'debt' ? '' : `<button class="seccap" data-act="open" data-dlg="capacity" data-key="sec-cap" aria-label="${T('How debt capacity is worked out')}">
+          <span class="lbl">${T('Debt capacity')}${icon('info')}</span>
+          <span class="seccap-fig${mo.capacity < 0 ? ' short' : ''}">${money(mo.capacity)}<small>${T('{p} of the salary', { p: pct(mo.capacityPct) })}</small></span></button>`;
     const add = `<button class="row add" data-act="add-line" data-group="${g}" data-key="add-${g}">${icon('plus', { cls: 'plus' })}<span class="words"><span class="name">${T(groupAdd[g])}</span></span></button>`;
     return `<section class="sec" data-key="sec-${g}">
         <div class="sec-head"><h2 class="section"><i style="background:${groupColour[g]}" aria-hidden="true"></i>${T(groupName[g])}</h2>
           <span class="sec-sum">${money(total)}${share != null ? `<small>${pct(share)}</small>` : ''}</span></div>
-        <div class="card list">${rows}${add}</div>
+        ${cap}<div class="card list">${rows}${add}</div>
       </section>`;
   }
 
-  /**
-   * The year in twelve columns, each month's spending, saving and debt stacked, a line at its income; tapping one
-   * chooses it. Under them, the chosen month's figures, each part's swatch beside its share. A month that spends more
-   * than it earns says by how much it is short.
-   */
   // The year as budget capacity: each column is its month's whole income, up to the line, filled from the bottom by
   // expenses, savings and debt. The empty, dashed part is what is left over; a hatched part above the line is what the
   // month plans past its income.
@@ -213,7 +213,8 @@
     const key = [['expense', T('Expenses')], ['saving', T('Savings')], ['debt', T('Debt')]].map(([k, name]) => `<span><i style="background:var(--${k})"></i>${name}</span>`).join('')
       + `<span><i class="free"></i>${T('Left over')}</span>`;
     return `<section class="ychart" aria-label="${T('Budget capacity')} · ${c.year}">
-        <div class="yhead"><span class="lbl b">${T('Budget capacity')} · ${c.year}</span></div>
+        <div class="yhead"><span class="lbl b">${T('Budget capacity')} · ${c.year}</span>
+          <button class="yweeks lbl" data-act="open" data-dlg="weeks" aria-label="${T('How the weeks are counted')}: ${I.n(mo.weeks, 'week')}">${I.n(mo.weeks, 'week')}${icon('info')}</button></div>
         <div class="ykey" aria-hidden="true">${key}</div>
         <div class="yplot">
           <div class="yaxis" aria-hidden="true"><span style="bottom:${LINE}%">${pct(1)}</span><span style="bottom:${LINE / 2}%">${pct(0.5)}</span><span style="bottom:0">0</span></div>
@@ -249,14 +250,6 @@
       ${years}
       ${months}
       ${yearChart(c, m)}
-      <div class="facts">
-        <button class="fact" data-act="open" data-dlg="weeks" aria-label="${T('How the weeks are counted')}">
-          <span class="lbl">${T('Weeks')}${icon('info')}</span><div class="fact-fig">${mo.weeks}</div><div class="fact-note">${esc(range(mo.period))}</div>
-        </button>
-        <button class="fact" data-act="open" data-dlg="capacity" aria-label="${T('How debt capacity is worked out')}">
-          <span class="lbl">${T('Debt capacity')}${icon('info')}</span><div class="fact-fig${mo.capacity < 0 ? ' short' : ''}">${money(mo.capacity)}</div><div class="fact-note">${T('{p} of the salary', { p: pct(mo.capacityPct) })}</div>
-        </button>
-      </div>
       ${M.GROUPS.map((g) => renderLines(p, c, g, m)).join('')}
       <p class="hint" style="padding-top:18px">${T('Each month runs from its payday to the next one. Weekly lines count the Sundays in between.')}</p>`;
   }

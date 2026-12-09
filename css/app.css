@@ -154,8 +154,6 @@ h1, h2, p { margin: 0; }
 .strip-frame.still { transition: none; }
 
 /* ------------------------------------------------------------------ facts under the income bar */
-.facts { margin-top: var(--gap); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
-.fact { padding: 14px 12px 14px 14px; background: var(--card); container-type: inline-size; }
 .step-line { margin-top: 10px; display: flex; align-items: center; gap: 6px; }
 .fact-val { flex: 1; min-width: 0; overflow: hidden; font: 500 26px/1 var(--fig);
   font-size: clamp(16px, calc((100cqw - 96px) / (var(--d, 2) * 0.62)), 26px); color: var(--ink); }
@@ -360,12 +358,13 @@ button.st-explain:focus-visible { outline: 1.5px solid var(--accent); outline-of
 .tick.wait { border-style: dashed; }
 .row.aside .value { color: var(--soft); }
 
-.fact .fact-fig { margin-top: 10px; font: 500 24px/1 var(--fig); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.fact .fact-note { margin-top: 6px; font: 400 12px/1.35 var(--font); color: var(--soft); }
-button.fact { all: unset; box-sizing: border-box; display: block; padding: 14px 12px 14px 14px; background: var(--card); cursor: pointer; min-width: 0; }
-button.fact:active { background: #181818; }
-button.fact:focus-visible { outline: 1.5px solid var(--accent); outline-offset: 2px; }
-.fact .lbl .icon { width: 11px; height: 11px; margin-left: 5px; vertical-align: -1px; }
+/* the Debt section's debt capacity: a reading under its heading, not one of its lines; tap it for how it's worked out */
+button.seccap { all: unset; box-sizing: border-box; width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  margin-top: -2px; padding: 0 0 2px; cursor: pointer; }
+.seccap-fig { display: flex; align-items: baseline; gap: 8px; font: 500 15px/1 var(--fig); color: var(--ink); white-space: nowrap; }
+.seccap-fig small { font: 500 12px/1 var(--font); color: var(--label); }
+.seccap .lbl .icon, .yweeks .icon { width: 11px; height: 11px; margin-left: 5px; vertical-align: -1px; }
+button.seccap:focus-visible, button.yweeks:focus-visible { outline: 1.5px solid var(--accent); outline-offset: 3px; }
 
 /* the year as budget capacity: each column is its month's whole income, so with all of it assigned every column reaches
    the line; the chosen month stands out, the others stay dimmed behind it */
@@ -374,6 +373,10 @@ button.fact:focus-visible { outline: 1.5px solid var(--accent); outline-offset: 
 .ykey span { display: inline-flex; align-items: center; gap: 6px; }
 .ykey i { display: block; width: 8px; height: 8px; }
 .ykey i.free, .ystack i.free { box-sizing: border-box; border: 1px dashed var(--label); }
+.yhead { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+/* the chosen month's weeks, in the chart's title; a taller touch area than it looks */
+button.yweeks { all: unset; box-sizing: border-box; padding: 15px 0 15px 12px; margin: -15px 0; cursor: pointer; white-space: nowrap;
+  font: 500 12px/1.2 var(--font); letter-spacing: 0.08em; text-transform: uppercase; color: var(--label); }
 .yplot { position: relative; margin-top: 14px; padding-left: 32px; }
 .yaxis { position: absolute; left: 0; top: 0; bottom: 0; width: 27px; font: 400 10px/1 var(--font); color: var(--label); text-align: right; }
 .yaxis span { position: absolute; right: 0; transform: translateY(50%); }

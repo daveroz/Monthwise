@@ -8,7 +8,7 @@ newest build, signed with the same key every time, so each one installs over the
 
 | Page | What it holds | From the workbook |
 |---|---|---|
-| **Planner** | One planner a year, as many years as you like (a strip of years at the top, **+** for a new one, empty or a copy of another). Each month: income, expenses, savings and debt round what is left over; where the income goes; weeks and debt capacity; the year's budget capacity in twelve columns, each one its month's whole income, filled by expenses, savings and debt; every line, tap to change it. | *Planner* and *Planner 2027* |
+| **Planner** | One planner a year, as many years as you like (a strip of years at the top, **+** for a new one, empty or a copy of another). Each month: income, expenses, savings and debt round what is left over; where the income goes; the year's budget capacity in twelve columns, each one its month's whole income, filled by expenses, savings and debt; every line, tap to change it. | *Planner* and *Planner 2027* |
 | **Spending** | The pay period running now (and earlier ones): each tracked expense's budget, what has gone, what is left, and a day's worth until payday. **Add expense** floats at the bottom. | *Expense Control* |
 | **Balance** | What you have, what is set aside (savings, budgets left, bills not yet paid) and what is free; accounts; bills to tick off; savings pots and their December estimates; funds; the salary over the years. | *Balance Tracker* |
 | **Settings** | Google Drive backups, backup files, payday, currency, debt capacity. | |
