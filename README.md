@@ -75,9 +75,11 @@ minutes, once, and the same project serves the trip planner too:
    production*: `drive.file` needs no review by Google). Left in *Testing*, only test users can connect and Google
    asks again every week.
 4. *Clients* (or *Credentials → Create credentials → OAuth client ID*): type **Android**.
-   - Monthwise: package name `app.monthwise`, SHA-1 `7E:E2:C3:50:06:42:C1:40:E1:F4:0C:99:68:20:C5:DB:9A:2C:08:88`
-   - Trip planner: another Android client, package name `app.tripplanner`, SHA-1
-     `91:9B:91:9C:A5:92:C2:3E:43:61:96:1D:FE:1B:06:EE:3E:AA:04:28`
+   - Monthwise: package name `app.monthwise`
+   - Trip planner: another Android client, package name `app.tripplanner`
+
+   Both apps are signed with the same key, so both take the same SHA-1:
+   `91:9B:91:9C:A5:92:C2:3E:43:61:96:1D:FE:1B:06:EE:3E:AA:04:28`. (Google still wants a client per package name.)
 
    No client secret or file to download: Google recognises the app by its package and signing key. If the setup is
    missing, the app's Settings say so and show the package name and SHA-1 to type in. Each build's summary on the
@@ -88,9 +90,11 @@ minutes, once, and the same project serves the trip planner too:
 GitHub Actions builds the APK on every push ([`.github/workflows/build.yml`](.github/workflows/build.yml)): it runs
 the tests, signs the APK and, on `main`, publishes it to the *latest* release. One repository secret signs it:
 
-- **SIGNING_KEYSTORE_BASE64**: the keystore's password, a colon, then the keystore in base64, on one line (made
-  with `keytool -genkeypair -alias monthwise …`; the file is kept outside the repository, never in it). Add it under
-  *Settings → Secrets and variables → Actions → New repository secret*.
+- **SIGNING_KEYSTORE_BASE64**: the very same secret as the trip planner's
+  ([daveroz/Finance_App](https://github.com/daveroz/Finance_App)): the keystore's password, a colon, then the
+  keystore in base64, on one line. One key signs both apps; the build reads the key's name from the keystore, so
+  nothing else needs setting. The keystore is kept outside the repository, never in it. Add it under *Settings →
+  Secrets and variables → Actions → New repository secret*.
 
 Without it, builds are signed with a throwaway key: they install, but not over a signed one, and Google Drive won't
 know them.

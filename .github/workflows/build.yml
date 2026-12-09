@@ -30,7 +30,7 @@ jobs:
           cache: gradle
 
       # One repository secret signs the APK: SIGNING_KEYSTORE_BASE64, holding the keystore's password, a colon, then the
-      # keystore in base64 (see README.md). Without it the APK is signed with a throwaway key, so it can't install over
+      # keystore in base64 (see README.md). It's the same secret as the trip planner's: one key signs both apps. Without it the APK is signed with a throwaway key, so it can't install over
       # an existing one, and Google Drive won't know it.
       - name: Signing key
         env:
@@ -47,21 +47,26 @@ jobs:
             *) pass= ;;
           esac
           if [ -z "$pass" ]; then
-            echo "::error::SIGNING_KEYSTORE_BASE64 holds the keystore but not its password. Update it with the whole of SIGNING_KEYSTORE_BASE64.txt (it starts with the password and a colon)."
+            echo "::error::SIGNING_KEYSTORE_BASE64 holds the keystore but not its password. Update it with the whole secret, as in the trip planner's repository (it starts with the password and a colon)."
             exit 1
           fi
           echo "::add-mask::$pass"
           printf '%s' "$raw" | base64 -d > "$RUNNER_TEMP/signing.keystore"
           echo "Keystore: $(wc -c < "$RUNNER_TEMP/signing.keystore") bytes, SHA-256 $(sha256sum "$RUNNER_TEMP/signing.keystore" | cut -c1-16)…"
-          # says plainly what's wrong, instead of Gradle's "keystore password was incorrect" deep in the build
-          if ! STORE_PASS="$pass" keytool -list -keystore "$RUNNER_TEMP/signing.keystore" -storepass:env STORE_PASS -alias monthwise > /dev/null 2>&1; then
-            echo "::error::The signing key won't open with this password, or isn't Monthwise's. Update SIGNING_KEYSTORE_BASE64 with the whole of SIGNING_KEYSTORE_BASE64.txt."
+          # The key's name is read from the keystore, so the one secret works with whichever key it holds: the same
+          # secret as the trip planner's (daveroz/Finance_App) signs this app too. Says plainly what's wrong, instead
+          # of Gradle's "keystore password was incorrect" deep in the build.
+          alias=$(STORE_PASS="$pass" keytool -list -keystore "$RUNNER_TEMP/signing.keystore" -storepass:env STORE_PASS 2>/dev/null \
+            | awk -F', ' '/PrivateKeyEntry/ { print $1; exit }')
+          if [ -z "$alias" ]; then
+            echo "::error::The signing key won't open with this password. Update SIGNING_KEYSTORE_BASE64 with the whole secret, as in the trip planner's repository (it starts with the password and a colon)."
             exit 1
           fi
-          echo "The signing key opens."
+          echo "The signing key opens (key: $alias)."
           {
             echo "SIGNING_KEYSTORE_FILE=$RUNNER_TEMP/signing.keystore"
             echo "SIGNING_KEYSTORE_PASSWORD=$pass"
+            echo "SIGNING_KEY_ALIAS=$alias"
             echo "SIGNED_WITH_FIXED_KEY=true"
           } >> "$GITHUB_ENV"
 

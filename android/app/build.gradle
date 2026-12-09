@@ -41,7 +41,8 @@ android {
 
     // Every build must be signed with the same key, or Android refuses to install it over the last one ("package
     // conflicts with an existing package"), and Google Drive would no longer know the app. GitHub Actions passes
-    // that key in SIGNING_KEYSTORE_FILE (from the SIGNING_KEYSTORE_BASE64 repository secret); without it, builds
+    // that key in SIGNING_KEYSTORE_FILE (from the SIGNING_KEYSTORE_BASE64 repository secret, the same one the trip
+    // planner uses: one key signs both apps); without it, builds
     // fall back to the build machine's debug key. Spaces or line breaks pasted along with the secret are dropped.
     def keystore = System.getenv('SIGNING_KEYSTORE_FILE')
     def secret = { String name -> (System.getenv(name) ?: '').replaceAll('\\s', '') ?: null }
@@ -50,7 +51,7 @@ android {
             fixed {
                 storeFile file(keystore)
                 storePassword secret('SIGNING_KEYSTORE_PASSWORD')
-                keyAlias 'monthwise'                               // the key's name in the keystore, not a secret
+                keyAlias System.getenv('SIGNING_KEY_ALIAS') ?: 'tripplanner'   // read from the keystore by the build
                 keyPassword secret('SIGNING_KEYSTORE_PASSWORD')    // the key shares the keystore's password
             }
         }
