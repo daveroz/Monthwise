@@ -308,8 +308,10 @@ final class DriveBackup {
         } catch (GoogleAuthException e) {
             String m = String.valueOf(e.getMessage());
             // the package and signing key aren't registered in a Google Cloud project, or the client is wrong
-            boolean setup = m.contains("UNREGISTERED") || m.contains("INVALID_AUDIENCE") || m.contains("INVALID_CLIENT")
-                    || m.contains("DEVELOPER_ERROR");
+            // Google spells these either way ("UNREGISTERED_ON_API_CONSOLE", "UnregisteredOnApiConsole"): compare letters only
+            String k = m.toUpperCase(Locale.ROOT).replaceAll("[^A-Z]", "");
+            boolean setup = k.contains("UNREGISTERED") || k.contains("INVALIDAUDIENCE") || k.contains("INVALIDCLIENT")
+                    || k.contains("DEVELOPERERROR");
             throw new Failed(setup ? c.getString(R.string.err_setup) : c.getString(R.string.err_google, m), false, setup);
         } catch (IOException e) {
             throw new Failed(c.getString(R.string.err_offline), true, false);
