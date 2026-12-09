@@ -113,7 +113,8 @@
     'Every expense in the planner is tracked already.': 'Ya llevas todos los gastos del planeador.',
 
     // balance
-    'By December: {v}': 'A diciembre: {v}', 'Savings account': 'Cuenta de ahorros', 'Estimate': 'Estimado',
+    'By December: {v}': 'A diciembre: {v}', 'Savings account': 'Cuenta de ahorros', 'Estimate': 'Estimado', 'Today': 'Hoy',
+    '×{f} since {when}': '×{f} desde {when}', '{p} a year on average': '{p} al año en promedio',
     'Balance · today': 'Balance · hoy', 'Saved': 'Ahorrado',
     'Accounts': 'Cuentas', 'Add account': 'Agregar cuenta', 'Still to spend this period': 'Por gastar en este periodo',
     'Left in the budgets': 'Lo que queda en los presupuestos', 'Tick a bill once it is paid.': 'Marca una factura cuando la pagues.',

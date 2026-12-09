@@ -437,8 +437,35 @@ button.yweeks { all: unset; box-sizing: border-box; padding: 15px 0 15px 12px; m
 .field-row .btn { flex: none; }
 
 /* the salary over the years: a stepped line */
-.sal-chart { margin: 4px 16px 0; height: 90px; }
-.sal-chart svg { width: 100%; height: 100%; display: block; overflow: visible; }
+/* the salary over the years: the reading on top, the stepped line on a light scale, the years, who paid it */
+.sal-chart { padding: 16px 16px 14px; }
+.sal-chart + .row::before { content: ''; position: absolute; top: 0; left: 16px; right: 16px; height: 1px; background: var(--div); }
+.sal-read { display: flex; flex-direction: column; gap: 6px; }
+.sal-read .fig { font-size: 22px; }
+.sal-say { font: 400 12px/1.3 var(--font); color: var(--soft); }
+.sal-plot { position: relative; height: 150px; margin-top: 18px; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: crosshair; }
+.sal-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.sal-plot path { fill: none; vector-effect: non-scaling-stroke; }
+.sal-grid path { stroke: var(--div); stroke-width: 1; }
+.sal-base { stroke: var(--edge); stroke-width: 1; }
+.sal-area { fill: var(--ink) !important; fill-opacity: 0.06; }
+.sal-line { stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
+.sal-line.est { stroke: var(--soft); stroke-dasharray: 4 3; }
+.sal-y { position: absolute; left: 0; transform: translateY(-3px); font: 400 10px/1 var(--font); color: var(--label); pointer-events: none; }
+.sal-today { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px dashed var(--tick); pointer-events: none; }
+.sal-today span { position: absolute; top: 0; left: 4px; font: 400 10px/1 var(--font); color: var(--label); white-space: nowrap; }
+.sal-cross { position: absolute; top: 14px; bottom: 0; width: 0; border-left: 1px solid var(--label); transition: left 0.12s; pointer-events: none; }
+.sal-dot { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--ink);
+  box-shadow: 0 0 0 2px var(--card); transition: transform 0.15s; pointer-events: none; }
+.sal-dot.est { background: var(--card); box-shadow: inset 0 0 0 1.5px var(--soft), 0 0 0 2px var(--card); }
+.sal-dot.on { transform: scale(1.6); }
+.sal-x { position: relative; height: 10px; margin-top: 8px; font: 400 10px/1 var(--font); color: var(--label); }
+.sal-x span { position: absolute; transform: translateX(-50%); }
+.sal-who { position: relative; height: 20px; margin-top: 10px; }
+.sal-who span { position: absolute; top: 0; box-sizing: border-box; padding: 0 4px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  background: var(--div); font: 400 10px/20px var(--font); color: var(--soft); transition: background 0.15s, color 0.15s; }
+.sal-who span.on { background: var(--edge); color: var(--ink); }
+.sal-sum { margin-top: 12px; font: 400 12px/1.35 var(--font); color: var(--soft); }
 
 /* a note across the top of a page (a backup to restore, a backup that is late) */
 .notice { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 16px; padding: 14px 14px 14px 16px; background: var(--card); border-left: 2px solid var(--accent); }

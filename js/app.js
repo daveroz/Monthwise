@@ -322,7 +322,7 @@
     const funds = b.funds.map((f) => `<button class="row" data-act="open" data-dlg="fund" data-id="${esc(f.id)}" data-key="fund-${esc(f.id)}">
         <span class="words"><span class="name">${esc(f.name || T('Untitled'))}</span><span class="detail">${T(fundKind[f.kind])}</span></span><span class="value">${money(f.amount)}</span></button>`).join('');
     const sal = b.salaries.slice().reverse().map((r) => `<button class="row" data-act="open" data-dlg="salary" data-id="${esc(r.id)}" data-key="sal-${esc(r.id)}">
-        <span class="words"><span class="name">${esc(r.company || T('Untitled'))}${r.est ? `<span class="tag">${T('Estimate')}</span>` : ''}</span><span class="detail">${r.date ? esc(fromIso(r.date).toLocaleDateString(loc(), { month: 'short', year: 'numeric' }).replace('.', '')) : ''}${r.rise != null ? ` · ${r.rise >= 0 ? '+' : ''}${(r.rise * 100).toFixed(1)}%` : ''}</span></span>
+        <span class="words"><span class="name">${esc(r.company || T('Untitled'))}${r.est ? `<span class="tag">${T('Estimate')}</span>` : ''}</span><span class="detail">${esc(monthYear(r.date))}${r.rise != null ? ` · ${riseText(r)}` : ''}</span></span>
         <span class="value">${money(r.amount)}</span></button>`).join('');
     const add = (dlg, label) => `<button class="row add" data-act="add" data-what="${dlg}" data-key="add-${dlg}">${icon('plus', { cls: 'plus' })}<span class="words"><span class="name">${label}</span></span></button>`;
     return `
@@ -343,21 +343,103 @@
       <div class="sec-head"><h2 class="section">${T('Salary')}</h2><span class="sec-sum">${money(b.latestSalary)}</span></div>
       <div class="card list">${salaryChart(b.salaries)}${sal}${add('salary', T('Add salary'))}</div>`;
   }
-  /** The salary over the years, as a stepped line; an estimate dashed. */
-  function salaryChart(rows) {
+  /**
+   * The salary over the years. A stepped line, since a salary holds until the next raise, with a dot at each raise and
+   * an estimate dashed; a scale, the years, today, and under them who paid it. Touch or drag along it to read the
+   * salary at any point: it starts on the latest raise that has happened. Under it, how far the salary has come.
+   */
+  const monthYear = (iso) => { const d = fromIso(iso); return d ? d.toLocaleDateString(loc(), { month: 'short', year: 'numeric' }).replace('.', '') : ''; };
+  const riseText = (r) => (r.rise != null ? `${r.rise >= 0 ? '+' : ''}${(r.rise * 100).toFixed(1)}%` : '');
+  const compact = (v) => new Intl.NumberFormat(I.lang === 'es' ? 'es-CO' : 'en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(v); // 20M, not 20m
+  function salaryChart(all) {
+    const rows = all.filter((r) => fromIso(r.date));
     if (rows.length < 2) return '';
-    const t0 = fromIso(rows[0].date) || new Date(2000, 0, 1), t1 = new Date(Math.max(Date.now(), +(fromIso(rows[rows.length - 1].date) || 0)));
-    const span = Math.max(1, t1 - t0), top = Math.max(...rows.map((r) => r.amount)) || 1;
-    const X = (d) => ((+(fromIso(d) || t0) - t0) / span) * 100, Y = (v) => 100 - (v / top) * 92;
-    let d = '', est = '';
-    rows.forEach((r, i) => {
-      const x = X(r.date), y = Y(r.amount), next = i < rows.length - 1 ? X(rows[i + 1].date) : 100;
-      const seg_ = `M${x} ${y}H${next}`;
-      if (r.est) est += seg_; else d += seg_ + (i < rows.length - 1 ? `V${Y(rows[i + 1].amount)}` : '');
+    const at = (r) => +fromIso(r.date), now = Date.now();
+    const t0 = at(rows[0]), end = Math.max(now, at(rows[rows.length - 1]));
+    const t1 = end + Math.max(1, end - t0) * 0.06; // room for the last salary's own step
+    const X = (t) => ((t - t0) / (t1 - t0)) * 100;
+    // the scale: about four steps of 1, 2, 2.5 or 5 times a power of ten
+    const max = Math.max(1, ...rows.map((r) => r.amount));
+    const mag = Math.pow(10, Math.floor(Math.log10(max / 4)));
+    const step = [1, 2, 2.5, 5, 10].map((k) => k * mag).find((s) => s >= max / 4);
+    const top = Math.ceil((max * 1.04) / step) * step;
+    const Y = (v) => 100 - (Math.max(0, v) / top) * 100;
+    const ticks = [];
+    for (let v = step; v <= top + step / 1e6; v += step) ticks.push(v);
+    // the line: each salary flat until the next one, the rise at the next one's date; an estimate dashed
+    const pts = rows.map((r, i) => ({ r, i, x: X(at(r)), y: Y(r.amount) }));
+    let line = '', dash = '', area = '';
+    pts.forEach((p, i) => {
+      const next = i + 1 < pts.length ? pts[i + 1] : null, x2 = next ? next.x : 100;
+      const flat = `M${p.x} ${p.y}H${x2}`;
+      if (p.r.est) dash += flat; else { line += flat; area += `M${p.x} 100V${p.y}H${x2}V100Z`; }
+      if (next) { const rise = `M${x2} ${p.y}V${next.y}`; if (next.r.est) dash += rise; else line += rise; }
     });
-    return `<div class="sal-chart" aria-hidden="true"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="var(--soft)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>${est ? `<path d="${est}" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>` : ''}</svg></div>`;
+    const real = pts.filter((p) => !p.r.est && at(p.r) <= now);
+    const pick = pts[ui.salaryPick] || real[real.length - 1] || pts[pts.length - 1];
+    const say = (r) => [esc(r.company || T('Untitled')), r.est ? T('Estimate') : '', esc(monthYear(r.date)), riseText(r)].filter(Boolean).join(' · ');
+    const dots = pts.map((p) => `<i class="sal-dot${p.r.est ? ' est' : ''}${p === pick ? ' on' : ''}" style="left:${p.x}%;top:${p.y}%" data-i="${p.i}" data-x="${p.x}" data-amount="${money(p.r.amount)}" data-say="${say(p.r)}" data-who="${groupOf(rows, p.i)}"></i>`).join('');
+    const grid = ticks.map((v) => `<path d="M0 ${Y(v)}H100"/>`).join('');
+    const yLabels = ticks.map((v) => `<span class="sal-y" style="bottom:${100 - Y(v)}%">${esc(compact(v))}</span>`).join('');
+    // the years, every one or every other, at their 1 January
+    const y0 = new Date(t0).getFullYear() + 1, y1 = new Date(t1).getFullYear(), every = y1 - y0 > 6 ? 2 : 1;
+    let years = '';
+    for (let y = y0; y <= y1; y++) {
+      const x = X(+new Date(y, 0, 1));
+      if ((y - y0) % every === 0 && x > 4 && x < 96) years += `<span style="left:${x}%">${y}</span>`;
+    }
+    // who paid it: one band per employer, from its first salary to the next employer's
+    const groups = [];
+    rows.forEach((r, i) => { const name = (r.company || '').trim(); if (!groups.length || groups[groups.length - 1].key !== name.toLowerCase()) groups.push({ key: name.toLowerCase(), name: name || T('Untitled'), from: pts[i].x, i }); });
+    const pickGroup = groupOf(rows, pick.i);
+    const bands = groups.map((g, k) => { const to = k + 1 < groups.length ? groups[k + 1].from : 100; return `<span class="${k === pickGroup ? 'on' : ''}" data-g="${k}" style="left:${g.from}%;width:calc(${to - g.from}% - 2px)">${esc(g.name)}</span>`; }).join('');
+    // how far it has come: from the first salary to the latest that has happened
+    let sum = '';
+    if (real.length >= 2) {
+      const a = real[0].r, z = real[real.length - 1].r, yrs = (at(z) - at(a)) / 31557600000, f = a.amount > 0 ? z.amount / a.amount : null;
+      if (f) sum = T('×{f} since {when}', { f: (Math.round(f * 10) / 10).toLocaleString(loc()), when: esc(monthYear(a.date)) })
+        + (yrs >= 1 ? ` · ${T('{p} a year on average', { p: pct(Math.pow(f, 1 / yrs) - 1) })}` : '');
+    }
+    const today = X(now);
+    return `<div class="sal-chart">
+        <div class="sal-read" aria-live="polite"><span class="fig">${money(pick.r.amount)}</span><span class="sal-say">${say(pick.r)}</span></div>
+        <div class="sal-plot" aria-hidden="true">
+          ${yLabels}
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+            <g class="sal-grid">${grid}</g><path class="sal-base" d="M0 100H100"/>
+            <path class="sal-area" d="${area}"/><path class="sal-line" d="${line}"/>${dash ? `<path class="sal-line est" d="${dash}"/>` : ''}
+          </svg>
+          ${today > 0 && today < 100 ? `<i class="sal-today" style="left:${today}%"><span>${T('Today')}</span></i>` : ''}
+          <i class="sal-cross" style="left:${pick.x}%"></i>
+          ${dots}
+        </div>
+        <div class="sal-x" aria-hidden="true">${years}</div>
+        <div class="sal-who" aria-hidden="true">${bands}</div>
+        ${sum ? `<p class="sal-sum">${sum}</p>` : ''}
+      </div>`;
   }
-
+  /** Which employer band a salary falls in. */
+  function groupOf(rows, i) {
+    let g = 0;
+    for (let k = 1; k <= i; k++) if ((rows[k].company || '').trim().toLowerCase() !== (rows[k - 1].company || '').trim().toLowerCase()) g++;
+    return g;
+  }
+  /** Reading the salary chart: the salary in force where the finger is. */
+  function salaryAt(plot, clientX) {
+    const box = plot.getBoundingClientRect(), x = ((clientX - box.left) / box.width) * 100;
+    const dots = $$('.sal-dot', plot);
+    let pick = dots[0];
+    for (const d of dots) if (+d.dataset.x <= x + 0.5) pick = d;
+    if (!pick || pick.classList.contains('on')) return;
+    const chart = plot.closest('.sal-chart');
+    $$('.sal-dot.on', plot).forEach((d) => d.classList.remove('on'));
+    pick.classList.add('on');
+    $('.sal-cross', plot).style.left = pick.dataset.x + '%';
+    $('.sal-read .fig', chart).textContent = pick.dataset.amount;
+    $('.sal-read .sal-say', chart).textContent = pick.dataset.say;
+    $$('.sal-who span', chart).forEach((b) => b.classList.toggle('on', b.dataset.g === pick.dataset.who));
+    ui.salaryPick = +pick.dataset.i;
+  }
   // ---------------------------------------------------------------- settings
   function backupState() {
     try { return A() && A().backupState ? JSON.parse(A().backupState()) : null; } catch (e) { return null; }
@@ -1111,6 +1193,11 @@
   document.addEventListener('input', (e) => { if (e.target.dataset && e.target.dataset.bind) bind(e.target); });
   // leaving a field that holds a typed sum shows the total it kept
   document.addEventListener('change', (e) => { if (e.target.hasAttribute && e.target.hasAttribute('data-money') && M.isFormula(e.target.value)) render(); });
+  // the salary chart reads the salary where the finger is, and follows it along
+  let reading = null;
+  document.addEventListener('pointerdown', (e) => { const plot = e.target.closest && e.target.closest('.sal-plot'); if (plot) { reading = plot; salaryAt(plot, e.clientX); } });
+  document.addEventListener('pointermove', (e) => { if (reading) salaryAt(reading, e.clientX); });
+  for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, () => { reading = null; });
   document.addEventListener('keydown', (e) => {
     if (!ui.dialog) return;
     if (e.key === 'Escape') { e.preventDefault(); closeDialog(); return; }
