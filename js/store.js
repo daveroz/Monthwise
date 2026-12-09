@@ -52,6 +52,8 @@
   const text = (v, max) => String(v == null ? '' : v).slice(0, max || 60);
   const oneOf = (v, list, dflt) => (list.includes(v) ? v : dflt);
   const formula = (v) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 200) : null);
+  /** Amounts are kept as totals: a sum typed in an earlier version, or brought from the workbook, becomes its total. */
+  const total = (f, v) => { const x = formula(f) ? M.calc(f) : NaN; return isFinite(x) ? x : amount(v); };
   const list = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object') : []);
   const id = (v) => (typeof v === 'string' && v ? v.slice(0, 40) : uid());
 
@@ -60,17 +62,16 @@
     if (l.note) out.note = text(l.note, 200);
     if (l.salary) out.salary = true;
     if (out.kind === 'weekly') {
-      out.price = amount(l.price);
-      if (formula(l.pf)) out.pf = formula(l.pf);
+      out.price = total(l.pf, l.price);
       out.times = Math.max(0, Math.min(14, Math.round(amount(l.times))));
       out.round = !!l.round;
     } else if (out.kind === 'link') {
       out.link = typeof l.link === 'string' ? l.link : null;
     }
     // a fixed line's amounts, kept on any line so switching kinds and back loses nothing
-    out.v = Array.from({ length: 12 }, (_, m) => amount((l.v || [])[m]));
-    const f = Array.from({ length: 12 }, (_, m) => formula((l.f || [])[m]));
-    if (f.some(Boolean)) out.f = f;
+    out.v = Array.from({ length: 12 }, (_, m) => total((l.f || [])[m], (l.v || [])[m]));
+    // a bill paid every 2 or 3 months, and which of them it is paid in
+    if (l.every === 2 || l.every === 3) { out.every = l.every; out.due = Math.max(0, Math.min(l.every - 1, Math.round(amount(l.due)))); }
     return out;
   }
   function repairPlan(p) {
@@ -116,13 +117,13 @@
     }
 
     const b = s.balance || {};
-    out.balance.accounts = list(b.accounts).map((a) => Object.assign({ id: id(a.id), name: text(a.name), kind: oneOf(a.kind, M.ACCOUNT_KINDS, 'spending'), amount: amount(a.amount) }, formula(a.f) ? { f: formula(a.f) } : {}));
+    out.balance.accounts = list(b.accounts).map((a) => Object.assign({ id: id(a.id), name: text(a.name), kind: oneOf(a.kind, M.ACCOUNT_KINDS, 'spending'), amount: total(a.f, a.amount) }));
     out.balance.funds = list(b.funds).map((f) => ({ id: id(f.id), name: text(f.name), kind: oneOf(f.kind, ['pension', 'severance', 'other'], 'other'), amount: amount(f.amount) }));
     out.balance.pots = list(b.pots).map((p) => Object.assign({
-      id: id(p.id), name: text(p.name), saved: amount(p.saved), line: text(p.line),
+      id: id(p.id), name: text(p.name), saved: total(p.f, p.saved), line: text(p.line),
       extras: list(p.extras).map((x) => Object.assign({ kind: oneOf(x.kind, ['account', 'fund', 'salary', 'amount'], 'amount') },
         x.ref ? { ref: text(x.ref, 40) } : {}, x.name ? { name: text(x.name) } : {}, x.kind === 'amount' || !x.kind ? { amount: amount(x.amount) } : {})),
-    }, formula(p.f) ? { f: formula(p.f) } : {}));
+    }));
     out.balance.salaries = list(b.salaries).map((r) => Object.assign({ id: id(r.id), company: text(r.company),
       date: typeof r.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.date) ? r.date : null, amount: amount(r.amount) },
     r.est ? { est: true, growth: amount(r.growth) } : {}));

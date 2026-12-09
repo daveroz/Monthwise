@@ -343,12 +343,22 @@ button.st-explain:focus-visible { outline: 1.5px solid var(--accent); outline-of
 /* the line under a page's title can carry its key figure */
 .sub b { font-weight: 500; color: var(--ink); }
 
-/* where the month's income goes: one bar, one colour a kind of money */
-.split { margin-top: var(--gap); padding: 16px; background: var(--card); }
-.split .bar { margin-top: 12px; height: 14px; }
-/* under it, the month's figures, as under the year's columns; each part's swatch beside its name */
-.split .ytotals { row-gap: 16px; }
+/* under the year's columns, the chosen month: its name, then its figures, each part's swatch beside its name */
+.ymonth { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--edge); }
+.ytotals.mfigs { margin-top: 12px; row-gap: 16px; }
 .ytotals .lbl i { display: inline-block; width: 8px; height: 8px; margin-right: 6px; vertical-align: 0; }
+
+/* the pay period's gauge under the Budgets heading: on the page itself, not a card, so it reads as a reading */
+.gauge { padding: 0 0 16px; }
+.gauge .track { margin-top: 0; height: 6px; }
+.gauge .track span { background: var(--ink); }
+.gauge .track.over span { background: var(--short); }
+.gauge p { margin-top: 10px; font: 400 13px/1.35 var(--font); color: var(--soft); }
+.gauge b { font-weight: 500; color: var(--ink); }
+
+/* a bill between payments: its share set aside, nothing to tick yet */
+.tick.wait { border-style: dashed; }
+.row.aside .value { color: var(--soft); }
 
 .fact .fact-fig { margin-top: 10px; font: 500 24px/1 var(--fig); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fact .fact-note { margin-top: 6px; font: 400 12px/1.35 var(--font); color: var(--soft); }

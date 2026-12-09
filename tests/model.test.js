@@ -171,3 +171,21 @@ test('salaries in order, each estimate worked out from the one before', () => {
   assert.ok(Math.abs(h[1].rise - 0.25) < 1e-12);
   assert.ok(Math.abs(h[2].amount - 11500000) < 1e-6);
 });
+
+test('a bill paid every 2 months: set aside between payments, ticked once for both months, across the new year too', () => {
+  const water = (id, v) => ({ id, group: 'expense', name: 'Water', kind: 'fixed', v, every: 2, due: 0 }); // paid Jan, Mar … Nov
+  const year = (y, v) => ({ id: 'p' + y, year: y, lines: [water('w' + y, v)] });
+  const st = { settings: S, plans: [year(2026, [...new Array(11).fill(100000), 120000]), year(2027, new Array(12).fill(100000))],
+    spending: { tracked: [], periods: { '2026-11': { paid: { Water: true } } } }, balance: {} };
+  const bill = (key) => M.computeSpending(st, key).bills[0];
+  // October, between payments: its share is set aside for November, with nothing to tick
+  assert.deepStrictEqual([bill('2026-10').due, bill('2026-10').amount, bill('2026-10').next], [false, 100000, 10]);
+  assert.strictEqual(M.computeSpending(st, '2026-10').unpaid, 100000);
+  assert.strictEqual(M.computeSpending(st, '2026-10').aside, 100000);
+  // November, paid: October's and November's shares as one bill, ticked off
+  assert.deepStrictEqual([bill('2026-11').due, bill('2026-11').amount, bill('2026-11').months, bill('2026-11').paid], [true, 200000, [9, 10], true]);
+  assert.strictEqual(M.computeSpending(st, '2026-11').unpaid, 0);
+  // December is set aside for January, and January's bill takes December's share from the 2026 planner
+  assert.strictEqual(bill('2026-12').next, 0);
+  assert.deepStrictEqual([bill('2027-01').due, bill('2027-01').amount, bill('2027-01').months], [true, 220000, [11, 0]]);
+});

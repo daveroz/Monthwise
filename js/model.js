@@ -211,6 +211,10 @@
   const lineNamed = (plan, name, group) => plan && plan.lines.find((l) => (!group || l.group === group) && sameName(l.name, name));
 
   // ---------------------------------------------------------------- spending
+  const mod = (a, n) => ((a % n) + n) % n;
+  /** How often a bill is paid: every month, or every 2 or 3; and which months (those that leave `due` over `every`). */
+  const billEvery = (l) => (l.every === 2 || l.every === 3 ? l.every : 1);
+  const billDue = (l) => mod(Math.round(num(l.due)), billEvery(l));
   /*
    * A pay period's envelopes: each tracked expense, its budget (yours for this period, or the plan's for its month),
    * what has been spent from it and what is left; and the period's other expenses as bills to tick off as paid.
@@ -233,14 +237,34 @@
       return { name, budget, planned: plan_, own: typeof own === 'number', spent, left: budget - spent, entries: list,
         share: budget > 0 ? spent / budget : spent > 0 ? 1 : 0 };
     });
+    // A bill paid every few months (a bimonthly water bill): in the months between payments its monthly share is set
+    // aside for the next one, with nothing to tick; in the month it is paid, the months since the last payment come
+    // together as one bill to tick off. A month before January comes from the year before's planner, if there is one.
+    let before;
+    const valueAt = (l, m) => {
+      if (m >= 0) return c.values[l.id][m];
+      if (before === undefined) { const bp = planFor(state, p.year - 1); before = bp ? { plan: bp, c: computePlan(bp, settings) } : null; }
+      const bl = before && lineNamed(before.plan, l.name, 'expense');
+      return bl ? before.c.values[bl.id][m + MONTHS] : c.values[l.id][p.month];
+    };
     const bills = plan ? plan.lines.filter((l) => l.group === 'expense' && !tracked.some((t) => sameName(t, l.name)))
-      .map((l) => ({ name: l.name, id: l.id, amount: c.values[l.id][p.month], paid: !!paid[l.name] }))
+      .map((l) => {
+        const every = billEvery(l), here = c.values[l.id][p.month];
+        if (every === 1) return { name: l.name, id: l.id, amount: here, paid: !!paid[l.name], due: true, every };
+        const since = mod(p.month - billDue(l), every); // months since the last month it was paid in
+        if (since) return { name: l.name, id: l.id, amount: here, paid: false, due: false, every, next: mod(p.month + every - since, MONTHS) };
+        let amount = 0;
+        for (let k = 0; k < every; k++) amount += valueAt(l, p.month - k);
+        return { name: l.name, id: l.id, amount, paid: !!paid[l.name], due: true, every,
+          months: Array.from({ length: every }, (_, k) => mod(p.month - every + 1 + k, MONTHS)) };
+      })
       .filter((b) => b.amount !== 0) : [];
     const budget = sum(envelopes.map((e) => e.budget)), spent = sum(envelopes.map((e) => e.spent));
     // an envelope spent past its budget has nothing more to take from what you have
     const left = sum(envelopes.map((e) => Math.max(0, e.left)));
     const unpaid = sum(bills.filter((b) => !b.paid).map((b) => b.amount));
-    return { key, period: p ? period(p.year, p.month, settings) : null, plan, envelopes, bills, budget, spent, left, unpaid,
+    const aside = sum(bills.filter((b) => !b.due).map((b) => b.amount));
+    return { key, period: p ? period(p.year, p.month, settings) : null, plan, envelopes, bills, budget, spent, left, unpaid, aside,
       over: envelopes.filter((e) => e.left < 0).length };
   }
 
@@ -306,6 +330,6 @@
 
   root.MonthModel = {
     GROUPS, MONTHS, ACCOUNT_KINDS, calc, isFormula, roundAway, payday, period, weeks, periodOf, periodKey, keyPeriod,
-    lineValues, computePlan, computeSpending, computeBalance, salaryHistory, planFor, lineNamed, sameName, dayNo,
+    lineValues, computePlan, computeSpending, computeBalance, billEvery, billDue, salaryHistory, planFor, lineNamed, sameName, dayNo,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

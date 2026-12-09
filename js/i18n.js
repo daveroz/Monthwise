@@ -49,8 +49,6 @@
     // a line
     'Amount': 'Monto', 'Same as': 'Igual a', 'Name': 'Nombre', 'What it is': 'Qué es', 'Kind': 'Tipo', 'Each month': 'Cada mes',
     'Numbers': 'Números', 'Sums': 'Sumas', 'Same every month': 'Igual todos los meses', 'All 12': 'Los 12',
-    'Sums work as in a spreadsheet: 1200000+350000, or ROUNDUP(480000+113050,-3). Switch to Sums for a keyboard with + and ×.':
-      'Las sumas funcionan como en una hoja de cálculo: 1200000+350000, o ROUNDUP(480000+113050,-3). Cambia a Sumas para un teclado con + y ×.',
     'Each time': 'Cada vez', 'Times a week': 'Veces por semana', 'Once less': 'Una vez menos', 'Once more': 'Una vez más',
     'Round up': 'Redondear', 'As it comes': 'Tal cual', 'To the thousand': 'Al millar', 'Note': 'Nota',
     'Public transport and a car ride…': 'Transporte público y un carro…', 'The same as': 'Igual a', 'No': 'No',
@@ -87,7 +85,15 @@
     'Spending · this pay period': 'Gastos · este periodo de pago', 'Spending · a past pay period': 'Gastos · un periodo pasado',
     '{n} days to payday': 'faltan {n} días para el pago',
     'Spent': 'Gastado', 'Bills to pay': 'Por pagar',
-    '{v} a day': '{v} por día', 'Spent so far': 'Gastado hasta ahora', '{p} of {budget}': '{p} de {budget}',
+    '{v} a day': '{v} por día',
+    '{spent} spent so far, {p} of {budget}': '{spent} gastado hasta ahora, {p} de {budget}',
+    '{spent} spent, {p} of {budget}': '{spent} gastado, {p} de {budget}', '{v} set aside': '{v} apartados',
+    'Set aside for {month}': 'Apartado para {month}', 'paid every {n} months': 'se paga cada {n} meses',
+    'Paid': 'Se paga', 'Every 2 months': 'Cada 2 meses', 'Every 3 months': 'Cada 3 meses', 'Paid in': 'Se paga en',
+    'The planner keeps its amount every month. Between payments that amount is set aside on the Balance page; in the month it is paid, the months since the last payment come together to tick off once.':
+      'El planeador guarda su valor cada mes. Entre pagos, ese valor queda apartado en la página de Balance; el mes en que se paga, los meses desde el último pago se juntan para marcarlos una sola vez.',
+    'Type a sum and only its total is kept: 1200000+350000 keeps 1,550,000. Switch to Sums for a keyboard with + and ×.':
+      'Escribe una suma y solo se guarda su total: 1200000+350000 guarda 1.550.000. Cambia a Sumas para un teclado con + y ×.',
     'Nothing budgeted': 'Nada presupuestado', '{n} over budget': '{n} pasados del presupuesto',
     '{n} of {m} still to pay': '{n} de {m} por pagar',
     '{free} free to use: {have} you have, less {aside} set aside': '{free} libres: tienes {have}, menos {aside} apartados',
