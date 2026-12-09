@@ -233,9 +233,7 @@
 
   function renderPlanner() {
     const p = plan(), c = M.computePlan(p, settings()), m = shownMonth(p), mo = c.months[m];
-    const n = nowPeriod();
     const years = strip('years', S.plans.map((x) => ({ id: x.id, label: String(x.year), on: x.id === p.id, attrs: `data-act="open-plan" data-id="${esc(x.id)}"` })), '', T('Planners'));
-    const months = strip('months', c.months.map((x, i) => ({ id: i, label: esc(monthName(i)), on: i === m, now: n.year === p.year && n.month === i, attrs: `data-act="month" data-m="${i}"` })), 'months', T('Months'));
     return `
       ${restoreNotice()}
       <div class="head">
@@ -247,7 +245,6 @@
         ${roundBtn('data-act="open" data-dlg="new-year"', 'plus', T('New planner'))}
       </div>
       ${years}
-      ${months}
       ${yearChart(c, m)}
       ${M.GROUPS.map((g) => renderLines(p, c, g, m)).join('')}
       <p class="hint" style="padding-top:18px">${T('Each month runs from its payday to the next one. Weekly lines count the Sundays in between.')}</p>`;

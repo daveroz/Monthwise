@@ -41,7 +41,7 @@
     'Coming from a backup?': '¿Vienes de una copia de seguridad?',
     'Restore it from Google Drive or a file in Settings, or start filling in this planner.':
       'Restáurala desde Google Drive o un archivo en Ajustes, o empieza a llenar este planeador.',
-    'Start fresh': 'Empezar de cero', 'Planners': 'Planeadores', 'Months': 'Meses', 'Manage this planner': 'Administrar este planeador',
+    'Start fresh': 'Empezar de cero', 'Planners': 'Planeadores', 'Manage this planner': 'Administrar este planeador',
     'payday the {d}': 'pago el {d}', 'New planner': 'Planeador nuevo',
     'How the weeks are counted': 'Cómo se cuentan las semanas',
     'How debt capacity is worked out': 'Cómo se calcula la capacidad de endeudamiento', 'Debt capacity': 'Capacidad de endeudamiento',
