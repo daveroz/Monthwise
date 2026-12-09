@@ -399,7 +399,7 @@
       drive = `<div class="status-row">${icon('lock', { cls: 'lead' })}<div class="words"><div class="name">${T('Google Drive')}</div><div class="detail">${T('Backups to Google Drive run in the Android app. Here, keep a backup file instead.')}</div></div></div>`;
     } else {
       const detail = st.busy ? T('Working…')
-        : !st.connected ? T('Not connected. Connect it once, then backups run on their own.')
+        : !st.connected ? (st.lastError ? T("Couldn't connect: {e}", { e: esc(st.lastError) }) : T('Not connected. Connect it once, then backups run on their own.'))
           : st.lastError ? `${T('Last try failed: {e}', { e: esc(st.lastError) })}`
             : st.last ? T('Last backup {when} · {size}', { when: ago(st.last), size: kb(st.lastSize || 0) }) : T('No backup yet');
       drive = `<div class="status-row">${icon(st.connected ? 'check' : 'download', { cls: 'lead' })}<div class="words"><div class="name">${st.connected && st.account ? esc(st.account) : T('Google Drive')}</div><div class="detail${st.lastError ? ' warn' : ''}">${detail}</div></div></div>
@@ -411,7 +411,7 @@
           : `<div class="actions"><button class="btn lit" data-act="backup-connect"${st.busy ? ' disabled' : ''}>${T('Connect Google Drive')}</button></div>`}
         </div>`;
       if (st.setupNeeded) {
-        drive += `<div class="pad"><p class="dlg-text" style="margin:0 0 8px">${T("Google hasn't been told about this app yet, so it can't let it into Drive. It takes a one-time setup in Google Cloud (see the README); it asks for these two:")}</p>
+        drive += `<div class="pad"><p class="dlg-text" style="margin:0 0 8px">${T("Google lets the app into Drive only once it's registered in Google Cloud, a one-time setup (see the README). Register it with these two, exactly:")}</p>
           <div class="code-line">${esc(st.package || '')}</div><div class="code-line">SHA-1 ${esc(st.sha1 || '')}</div></div>`;
       }
     }

@@ -14,4 +14,6 @@
     <string name="err_nothing">aún no hay nada que copiar</string>
     <string name="err_drive">Drive respondió %1$s</string>
     <string name="err_google">Google dijo %1$s</string>
+    <string name="err_consent">la pantalla de Google se cerró sin dejar entrar a la app. Si no la cancelaste, Google Cloud aún no tiene la app registrada, o no con los dos datos de abajo</string>
+    <string name="err_other">se detuvo: %1$s</string>
 </resources>

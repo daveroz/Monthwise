@@ -15,4 +15,6 @@
     <string name="err_nothing">nothing to back up yet</string>
     <string name="err_drive">Drive answered %1$s</string>
     <string name="err_google">Google said %1$s</string>
+    <string name="err_consent">Google\'s screen closed without letting the app in. Unless you cancelled it, Google Cloud doesn\'t have the app registered yet, or not with the two values below</string>
+    <string name="err_other">it stopped: %1$s</string>
 </resources>

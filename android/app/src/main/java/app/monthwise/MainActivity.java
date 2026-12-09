@@ -137,7 +137,12 @@ public class MainActivity extends Activity {
             waiting = null;
             waitingAccount = null;
             if (result == RESULT_OK && what != null) drive(what, account);
-            else if ("connect".equals(what)) toast(R.string.not_connected);
+            else if (what != null) {
+                // Google's screen closed without a yes: cancelled, or, when it closes on its own, Google Cloud has no
+                // client for this package and signing key yet. Said on the card, with the two values to register.
+                DriveBackup.failed(this, getString(R.string.err_consent), "connect".equals(what));
+                if (!"now".equals(what)) toast(R.string.not_connected);
+            }
         }
     }
 
@@ -181,7 +186,9 @@ public class MainActivity extends Activity {
                 DriveBackup.failed(this, e.getMessage(), e.setup);
                 if ("connect".equals(what) || "restore".equals(what)) toast(e.setup ? R.string.setup_needed : R.string.not_connected);
             } catch (Exception e) {
-                DriveBackup.failed(this, getString(R.string.err_offline), false);
+                // neither Google's nor Drive's own answer (those arrive as Failed): name it, so it can be looked into
+                String m = e.getMessage();
+                DriveBackup.failed(this, getString(R.string.err_other, e.getClass().getSimpleName() + (m == null ? "" : ": " + m)), false);
                 if (!"now".equals(what)) toast(R.string.not_connected);
             } finally {
                 DriveBackup.busy = false;

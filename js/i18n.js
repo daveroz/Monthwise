@@ -132,12 +132,12 @@
       'Las copias a Google Drive funcionan en la app de Android. Aquí, guarda un archivo de copia.',
     'Working…': 'Trabajando…', 'Not connected. Connect it once, then backups run on their own.':
       'Sin conectar. Conéctalo una vez y las copias se hacen solas.',
-    'Last try failed: {e}': 'Falló el último intento: {e}', 'Last backup {when} · {size}': 'Última copia {when} · {size}',
+    "Couldn't connect: {e}": 'No se pudo conectar: {e}', 'Last try failed: {e}': 'Falló el último intento: {e}', 'Last backup {when} · {size}': 'Última copia {when} · {size}',
     'No backup yet': 'Aún no hay copias', 'Off': 'Nunca', 'Daily': 'Diaria', 'Monthly': 'Mensual',
     'Wi-Fi only': 'Solo Wi-Fi', 'Any network': 'Cualquier red', 'Back up now': 'Copiar ahora', 'Disconnect': 'Desconectar',
     'Connect Google Drive': 'Conectar Google Drive',
-    "Google hasn't been told about this app yet, so it can't let it into Drive. It takes a one-time setup in Google Cloud (see the README); it asks for these two:":
-      'Google aún no conoce esta app, así que no la deja entrar a Drive. Hace falta configurarla una vez en Google Cloud (ver el README); pide estos dos datos:',
+    "Google lets the app into Drive only once it's registered in Google Cloud, a one-time setup (see the README). Register it with these two, exactly:":
+      'Google deja entrar a la app a Drive solo cuando está registrada en Google Cloud, algo que se hace una vez (mira el README). Regístrala con estos dos datos, tal cual:',
     'Backups, payday and money': 'Copias, día de pago y dinero', 'Google Drive backup': 'Copia en Google Drive',
     'Like a chat app: a copy of everything goes to your own Google Drive, in a Monthwise folder, as often as you choose. Android also keeps the app in its own phone backup.':
       'Como en una app de chat: una copia de todo va a tu propio Google Drive, en una carpeta Monthwise, tan seguido como elijas. Android también guarda la app en la copia del teléfono.',
