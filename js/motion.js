@@ -144,5 +144,10 @@
     Array.from(spans).forEach((s, i) => play(s, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: lasting(duration, i, 820), easing: LAND, delay: (delay || 0) + i * (step == null ? 90 : step) }));
   }
 
-  root.Motion = { at, chart, countUp, pageIn, rise, navigate, glint, ring, roll, ignite, fill, still, SETTLED };
+  /** Columns grow from the bottom. */
+  function grow(els, delay, step, duration) {
+    Array.from(els).forEach((s, i) => play(s, [{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }], { duration: lasting(duration, i, 820), easing: LAND, delay: (delay || 0) + i * (step == null ? 30 : step) }));
+  }
+
+  root.Motion = { at, chart, countUp, pageIn, rise, navigate, glint, ring, roll, ignite, fill, grow, still, SETTLED };
 })(typeof window !== 'undefined' ? window : globalThis);

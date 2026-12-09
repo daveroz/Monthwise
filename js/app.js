@@ -171,25 +171,56 @@
    * chooses it. Under them, the chosen month's figures, each part's swatch beside its share. A month that spends more
    * than it earns says by how much it is short.
    */
+  // The year as budget capacity: each column is its month's whole income, up to the line, filled from the bottom by
+  // expenses, savings and debt. The empty, dashed part is what is left over; a hatched part above the line is what the
+  // month plans past its income.
+  const LINE = 80; // the income line, in % of the columns' height; above it is room for a month that goes past it
+  function usage(x) {
+    const out = x.expense + x.saving + x.debt, left = x.income - out;
+    if (!(x.income > 0)) return out > 0 ? T('No income for {v} planned', { v: money(out) }) : T('Nothing planned yet');
+    if (Math.abs(left) < 1) return T('{p} of the income assigned', { p: pct(1) });
+    return T(left > 0 ? '{p} assigned · {q} left' : '{p} assigned · {q} short', { p: pct(out / x.income), q: pct(Math.abs(left) / x.income) });
+  }
+  function capacityColumn(x, i, on) {
+    const out = x.expense + x.saving + x.debt, used = x.income > 0 ? out / x.income : out > 0 ? Infinity : 0;
+    const h = (v) => (x.income > 0 ? Math.max(0, v) / x.income * LINE : 0);
+    // drawn top to bottom; each part with another drawn under it gives 2px to the gap, so the stack still ends on the line
+    const parts = [];
+    let under = false;
+    const part = (v, attrs) => {
+      if (v <= 0.05) return;
+      parts.unshift(`<i ${attrs(under ? `calc(${v.toFixed(2)}% - 2px)` : `${v.toFixed(2)}%`)}></i>`);
+      under = true;
+    };
+    for (const k of ['expense', 'saving', 'debt']) part(h(x[k]), (ht) => `style="height:${ht};background:var(--${k})"`);
+    if (used < 1) part((1 - used) * LINE, (ht) => `class="free" style="height:${ht}"`);
+    if (!(x.income > 0) && out > 0) parts.push('<i class="over all" style="bottom:0;height:100%"></i>');
+    else if (used > 1.0005) parts.push(`<i class="over" style="bottom:${LINE}%;height:${(Math.min(used - 1, (100 - LINE) / LINE) * LINE).toFixed(2)}%"></i>`);
+    const top = Math.min(Math.max(isFinite(used) ? used : 0, 1) * LINE, 100);
+    const tag = on ? `<b class="ypct${used > 1.0005 ? ' short' : ''}" style="bottom:min(calc(${top.toFixed(2)}% + 4px), calc(100% - 12px))">${x.income > 0 ? pct(used) : '–'}</b>` : '';
+    return `<button class="ycol${on ? ' on' : ''}" data-act="month" data-m="${i}" data-key="ycol-${i}" aria-label="${esc(monthName(i, 'long'))}: ${esc(usage(x))}" aria-pressed="${on}"><span class="ystack">${parts.join('')}</span>${tag}</button>`;
+  }
   function yearChart(c, m) {
-    const top = Math.max(1, ...c.months.map((x) => Math.max(x.income, x.expense + x.saving + x.debt)));
-    const cols = c.months.map((x, i) => {
-      const h = (v) => `${Math.max(0, v) / top * 100}%`;
-      const spans = [['debt', x.debt], ['saving', x.saving], ['expense', x.expense]].filter((y) => y[1] > 0)
-        .map(([k, v]) => `<span style="height:${h(v)};background:var(--${k})"></span>`).join('');
-      return `<button class="ycol${i === m ? ' on' : ''}" data-act="month" data-m="${i}" data-key="ycol-${i}" aria-label="${esc(monthName(i, 'long'))}: ${T('left over')} ${money(x.surplus)}" aria-pressed="${i === m}">${spans}<i class="inc" style="bottom:${h(x.income)}" aria-hidden="true"></i></button>`;
-    }).join('');
+    const cols = c.months.map((x, i) => capacityColumn(x, i, i === m)).join('');
     const names = c.months.map((x, i) => `<span${i === m ? ' class="on"' : ''}>${esc(monthName(i).slice(0, 3))}</span>`).join('');
-    const mo = c.months[m];
+    const mo = c.months[m], out = mo.expense + mo.saving + mo.debt;
     const cell = (name, v, key, cls) => `<div><span class="lbl">${key ? `<i style="background:var(--${key})" aria-hidden="true"></i>` : ''}${name}</span><span class="fig${cls || ''}" data-n="${Math.round(v)}">${money(v)}</span></div>`;
     const parts = [['expense', mo.expense, T('Expenses'), mo.expensePct], ['saving', mo.saving, T('Savings'), mo.savingPct], ['debt', mo.debt, T('Debt'), mo.debtPct]];
     const left = mo.surplus < 0 ? cell(T('Short'), -mo.surplus, 'short', ' short') : cell(T('Left over'), mo.surplus);
-    const figs = cell(T('Income'), mo.income) + left + parts.map(([k, v, name, share]) => cell(share != null ? `${name} · ${pct(share)}` : name, v, k)).join('');
-    return `<section class="ychart" aria-label="${T('The year')}">
-        <span class="lbl b">${T('The year')} · ${c.year}</span>
-        <div class="ycols" data-key="ycols">${cols}</div>
+    const named = (name, share) => (share != null ? `${name} · ${pct(share)}` : name);
+    const figs = cell(T('Income'), mo.income) + left + parts.map(([k, v, name, share]) => cell(named(name, share), v, k)).join('')
+      + cell(named(T('Assigned'), mo.income > 0 ? out / mo.income : null), out);
+    const key = [['expense', T('Expenses')], ['saving', T('Savings')], ['debt', T('Debt')]].map(([k, name]) => `<span><i style="background:var(--${k})"></i>${name}</span>`).join('')
+      + `<span><i class="free"></i>${T('Left over')}</span>`;
+    return `<section class="ychart" aria-label="${T('Budget capacity')} · ${c.year}">
+        <div class="yhead"><span class="lbl b">${T('Budget capacity')} · ${c.year}</span><span class="ynote">${T('share of income')}</span></div>
+        <div class="ykey" aria-hidden="true">${key}</div>
+        <div class="yplot">
+          <div class="yaxis" aria-hidden="true"><span style="bottom:${LINE}%">${pct(1)}</span><span style="bottom:${LINE / 2}%">${pct(0.5)}</span><span style="bottom:0">0</span></div>
+          <div class="ycols" data-key="ycols"><i class="yline half" style="bottom:${LINE / 2}%" aria-hidden="true"></i><i class="yline" style="bottom:${LINE}%" aria-hidden="true"></i>${cols}</div>
+        </div>
         <div class="ymonths" aria-hidden="true">${names}</div>
-        <div class="ymonth"><span class="lbl b">${esc(monthName(m, 'long'))}</span></div>
+        <div class="ymonth"><span class="lbl b">${esc(monthName(m, 'long'))}</span><span class="ynote">${esc(usage(mo))}</span></div>
         <div class="ytotals mfigs">${figs}</div>
       </section>`;
   }
@@ -709,8 +740,10 @@
   function countFigs(page, delay, duration) {
     $$('.mfigs .fig', page).forEach((el) => MO.countUp(el, fmt, delay, duration));
   }
+  /** The year's columns grow from the bottom one after another, all landing together; the chosen month's share follows. */
   function growColumns(page) {
-    $$('.ycol', page).forEach((col, i) => MO.fill($$('span', col), 300 + i * 30, 0, MO.SETTLED - 300 - i * 30));
+    MO.grow($$('.ystack', page), 300, 30, (i) => MO.SETTLED - 300 - i * 30);
+    MO.rise($$('.ypct', page), MO.SETTLED - 560);
   }
   function goTo(tab, from) {
     MO.pageIn($('#page-' + tab));
@@ -822,7 +855,7 @@
         if (m === shownMonth(p)) return;
         ui.month = m;
         render(); centreChips(true);
-        MO.at(tap, () => countFigs($('#page-planner'), 0, 700));
+        MO.at(tap, () => { countFigs($('#page-planner'), 0, 700); MO.roll($('#page-planner .ypct')); });
         return;
       }
       case 'period': ui.periodKey = el.dataset.keyPeriod === nowKey() ? null : el.dataset.keyPeriod; render(); centreChips(true); MO.at(tap, () => arrive('spending')); return;
