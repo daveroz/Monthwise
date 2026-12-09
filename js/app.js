@@ -318,7 +318,9 @@
     const pots = b.pots.map((p) => `<button class="row" data-act="open" data-dlg="pot" data-id="${esc(p.id)}" data-key="pot-${esc(p.id)}">
         <span class="words"><span class="name">${esc(p.name || T('Untitled'))}</span><span class="detail">${T('By December: {v}', { v: money(p.estimate) })}</span></span>
         <span class="value${p.saved ? '' : ' zero'}">${money(p.saved)}</span></button>`).join('');
-    const savingsAccts = b.accounts.filter((a) => a.kind === 'savings').map((a) => `<div class="row"><span class="words"><span class="name">${esc(a.name)}</span><span class="detail">${T('Savings account')}</span></span><span class="value">${money(a.amount)}</span></div>`).join('');
+    // a savings account shows with the pots too, and opens the same as it does under Accounts
+    const savingsAccts = b.accounts.filter((a) => a.kind === 'savings').map((a) => `<button class="row" data-act="open" data-dlg="account" data-id="${esc(a.id)}" data-key="sav-${esc(a.id)}">
+        <span class="words"><span class="name">${esc(a.name || T('Untitled'))}</span><span class="detail">${T('Savings account')}</span></span><span class="value${a.amount ? '' : ' zero'}">${money(a.amount)}</span></button>`).join('');
     const funds = b.funds.map((f) => `<button class="row" data-act="open" data-dlg="fund" data-id="${esc(f.id)}" data-key="fund-${esc(f.id)}">
         <span class="words"><span class="name">${esc(f.name || T('Untitled'))}</span><span class="detail">${T(fundKind[f.kind])}</span></span><span class="value">${money(f.amount)}</span></button>`).join('');
     const sal = b.salaries.slice().reverse().map((r) => `<button class="row" data-act="open" data-dlg="salary" data-id="${esc(r.id)}" data-key="sal-${esc(r.id)}">
