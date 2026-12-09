@@ -343,8 +343,7 @@ button.st-explain:focus-visible { outline: 1.5px solid var(--accent); outline-of
 /* the line under a page's title can carry its key figure */
 .sub b { font-weight: 500; color: var(--ink); }
 
-/* under the year's columns, the chosen month: its name and how much of its income is assigned, then its figures, each
-   part's swatch beside its name */
+/* under the year's columns, the chosen month: its name, then its figures, each part's swatch beside its name */
 .ymonth { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--edge); }
 .ytotals.mfigs { margin-top: 12px; row-gap: 16px; }
 .ytotals .lbl i { display: inline-block; width: 8px; height: 8px; margin-right: 6px; vertical-align: 0; }
@@ -371,9 +370,6 @@ button.fact:focus-visible { outline: 1.5px solid var(--accent); outline-offset: 
 /* the year as budget capacity: each column is its month's whole income, so with all of it assigned every column reaches
    the line; the chosen month stands out, the others stay dimmed behind it */
 .ychart { margin-top: var(--gap); padding: 16px 14px 14px; background: var(--card); }
-.yhead, .ymonth { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 8px; }
-.ynote { font: 400 12px/1.2 var(--font); color: var(--label); text-align: right; }
-.ymonth .ynote { color: var(--soft); }
 .ykey { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px 14px; font: 400 11px/1.2 var(--font); color: var(--soft); }
 .ykey span { display: inline-flex; align-items: center; gap: 6px; }
 .ykey i { display: block; width: 8px; height: 8px; }

@@ -34,7 +34,7 @@
     'Weekly': 'Semanal', ', rounded up': ', redondeado hacia arriba', 'Same as {line}': 'Igual que {line}',
     'Every month': 'Cada mes', 'Not set': 'Sin valor', 'Changes by month': 'Cambia según el mes', 'Tracked': 'Con presupuesto',
     'Left over': 'Sobrante', 'left over': 'sobrante', 'Short': 'Faltante', 'Where the income goes': 'A dónde va el ingreso',
-    'Budget capacity': 'Capacidad del presupuesto', 'share of income': 'parte del ingreso', 'Assigned': 'Asignado',
+    'Budget capacity': 'Capacidad del presupuesto', 'Assigned': 'Asignado',
     '{p} of the income assigned': '{p} del ingreso asignado', '{p} assigned · {q} left': '{p} asignado · {q} libre',
     '{p} assigned · {q} short': '{p} asignado · {q} faltante', 'Nothing planned yet': 'Nada planeado todavía',
     'No income for {v} planned': 'Sin ingresos para {v} planeados',

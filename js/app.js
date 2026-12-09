@@ -213,14 +213,14 @@
     const key = [['expense', T('Expenses')], ['saving', T('Savings')], ['debt', T('Debt')]].map(([k, name]) => `<span><i style="background:var(--${k})"></i>${name}</span>`).join('')
       + `<span><i class="free"></i>${T('Left over')}</span>`;
     return `<section class="ychart" aria-label="${T('Budget capacity')} · ${c.year}">
-        <div class="yhead"><span class="lbl b">${T('Budget capacity')} · ${c.year}</span><span class="ynote">${T('share of income')}</span></div>
+        <div class="yhead"><span class="lbl b">${T('Budget capacity')} · ${c.year}</span></div>
         <div class="ykey" aria-hidden="true">${key}</div>
         <div class="yplot">
           <div class="yaxis" aria-hidden="true"><span style="bottom:${LINE}%">${pct(1)}</span><span style="bottom:${LINE / 2}%">${pct(0.5)}</span><span style="bottom:0">0</span></div>
           <div class="ycols" data-key="ycols"><i class="yline half" style="bottom:${LINE / 2}%" aria-hidden="true"></i><i class="yline" style="bottom:${LINE}%" aria-hidden="true"></i>${cols}</div>
         </div>
         <div class="ymonths" aria-hidden="true">${names}</div>
-        <div class="ymonth"><span class="lbl b">${esc(monthName(m, 'long'))}</span><span class="ynote">${esc(usage(mo))}</span></div>
+        <div class="ymonth"><span class="lbl b">${esc(monthName(m, 'long'))}</span></div>
         <div class="ytotals mfigs">${figs}</div>
       </section>`;
   }
