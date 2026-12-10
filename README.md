@@ -61,6 +61,10 @@ the last one (Drive keeps earlier versions for 30 days: right-click, *Manage ver
 app closed. On a new phone, install the app, connect the same account, and it offers the backup before anything
 replaces it. Android's own phone backup keeps a copy too.
 
+Every page also has a round back-up button at the top right (on the Planner, beside the +): it backs up to Drive at
+once, shows a tick when the copy has landed, and says why if it failed. Until Drive is connected it opens Settings; in a
+browser it saves a backup file.
+
 The app asks for `drive.file` only: it sees the files it made, nothing else in the Drive.
 
 **One-time setup in Google Cloud.** Google only lets an app into Drive once it knows the app. This takes ten

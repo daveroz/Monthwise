@@ -158,7 +158,9 @@
     'Backups, payday and money': 'Copias, día de pago y dinero', 'Google Drive backup': 'Copia en Google Drive',
     'Like a chat app: a copy of everything goes to your own Google Drive, in a Monthwise folder, as often as you choose. Android also keeps the app in its own phone backup.':
       'Como en una app de chat: una copia de todo va a tu propio Google Drive, en una carpeta Monthwise, tan seguido como elijas. Android también guarda la app en la copia del teléfono.',
-    'Backup file': 'Archivo de copia', 'Save a backup': 'Guardar una copia', 'Restore from a file': 'Restaurar desde un archivo',
+    'Backup file': 'Archivo de copia',
+    'Backing up…': 'Copiando…', 'Backed up': 'Copia hecha', 'Set up Google Drive backup': 'Configurar la copia en Google Drive',
+    "Couldn't back up": 'No se pudo hacer la copia', 'Backup settings': 'Ajustes de copia', 'Save a backup': 'Guardar una copia', 'Restore from a file': 'Restaurar desde un archivo',
     'A backup holds every planner, budget, expense, account and salary. Restoring one replaces what is on this phone.':
       'Una copia guarda cada planeador, presupuesto, gasto, cuenta y salario. Restaurar una reemplaza lo que hay en este teléfono.',
     'Payday': 'Día de pago', 'Day of the month': 'Día del mes', 'The month runs from this day to the same day next month':

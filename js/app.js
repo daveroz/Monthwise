@@ -242,7 +242,7 @@
           <h1 class="title">${p.year}</h1>
           <span class="sub">${esc(range(mo.period))} · ${I.n(mo.weeks, 'week')}</span>
         </button>
-        ${roundBtn('data-act="open" data-dlg="new-year"', 'plus', T('New planner'))}
+        <div class="head-acts">${backupBtn()}${roundBtn('data-act="open" data-dlg="new-year"', 'plus', T('New planner'))}</div>
       </div>
       ${years}
       ${yearChart(c, m)}
@@ -290,6 +290,7 @@
           <h1 class="title">${esc(monthName(per.month, 'long'))}</h1>
           <span class="sub">${esc(range(per))}${isNow ? ` · ${T('{n} days to payday', { n: daysLeft })} · ${T('{v} a day', { v: money(Math.max(0, sp.budget - sp.spent) / daysLeft) })}` : ''}</span>
         </div>
+        ${backupBtn()}
       </div>
       ${periods}
       ${isNow ? freeCard(M.computeBalance(S.data, today())) : ''}
@@ -352,7 +353,7 @@
     const add = (dlg, label) => `<button class="row add" data-act="add" data-what="${dlg}" data-key="add-${dlg}">${icon('plus', { cls: 'plus' })}<span class="words"><span class="name">${label}</span></span></button>`;
     return `
       <div class="head"><div class="head-text"><span class="kicker">${T('Balance · today')}</span><h1 class="title">${T('Balance')}</h1>
-        <span class="sub">${esc(longDate(today()))}</span></div></div>
+        <span class="sub">${esc(longDate(today()))}</span></div>${backupBtn()}</div>
       ${freeCard(b)}
       <div class="sec-head"><h2 class="section">${T('Accounts')}</h2><span class="sec-sum">${money(b.have)}</span></div>
       <div class="card list">${accounts}${add('account', T('Add account'))}</div>
@@ -464,6 +465,37 @@
   function backupState() {
     try { return A() && A().backupState ? JSON.parse(A().backupState()) : null; } catch (e) { return null; }
   }
+  /**
+   * Back up now, at the head of every page, where the plan's + is. In the Android app it sends a backup to Google
+   * Drive at once, once Drive is connected (until then it opens the backup settings, on Settings); in a browser it
+   * saves a backup file. While it runs the button rests; when it lands, a tick for a moment; if it fails, it says why.
+   */
+  function backupBtn() {
+    const st = backupState(), q = ui.quick;
+    const btn = (cls, ic, label, off) => `<button class="btn round head-backup${cls}" data-act="quick-backup" data-key="head-backup" aria-label="${label}"${off ? ' disabled aria-busy="true"' : ''}>${icon(ic)}</button>`;
+    if (!st) return btn('', 'upload', T('Save a backup'));
+    if (!st.connected) return btn('', 'upload', T('Set up Google Drive backup'));
+    if (q && q.done) return btn(' done', 'check', T('Backed up'));
+    const busy = !!(st.busy || q);
+    return btn('', 'upload', busy ? T('Backing up…') : T('Back up now'), busy);
+  }
+  /** Follows a backup started from a page's head, as the Android app reports it: landed, failed (it says why) or let go. */
+  function followQuick() {
+    const q = ui.quick, st = backupState();
+    if (!q || q.done) return;
+    if (!st) { ui.quick = null; return; }
+    if (st.busy) { q.seen = true; return; }
+    const landed = !!(st.last && st.last >= q.since && !st.lastError);
+    if (!landed && !q.seen && Date.now() - q.since < 6000) return; // asked, not started yet
+    clearTimeout(q.timer);
+    if (landed) {
+      q.done = true;
+      q.timer = setTimeout(() => { if (ui.quick === q) { ui.quick = null; render(); } }, 2400);
+    } else {
+      ui.quick = null;
+      if (st.lastError) openDialog({ type: 'backup-failed', text: st.lastError });
+    }
+  }
   const FREQ = [['off', 'Off'], ['daily', 'Daily'], ['weekly', 'Weekly'], ['monthly', 'Monthly']];
   const DAYS = { daily: 1, weekly: 7, monthly: 31 };
   /** Is the Drive backup late or failing? */
@@ -496,7 +528,7 @@
       }
     }
     return `
-      <div class="head"><div class="head-text"><span class="kicker">${T('Settings')}</span><h1 class="title">${T('Settings')}</h1><span class="sub">${T('Backups, payday and money')}</span></div></div>
+      <div class="head"><div class="head-text"><span class="kicker">${T('Settings')}</span><h1 class="title">${T('Settings')}</h1><span class="sub">${T('Backups, payday and money')}</span></div>${backupBtn()}</div>
       <div class="sec-head" style="padding-top:8px"><h2 class="section">${T('Google Drive backup')}</h2></div>
       <div class="card">${drive}</div>
       <p class="hint">${T('Like a chat app: a copy of everything goes to your own Google Drive, in a Monthwise folder, as often as you choose. Android also keeps the app in its own phone backup.')}</p>
@@ -522,6 +554,8 @@
   function dialogContent() {
     const d = ui.dialog, p = plan(), s = settings();
     switch (d.type) {
+      case 'backup-failed':
+        return { title: T("Couldn't back up"), sub: T('Google Drive'), body: `<p class="dlg-text">${esc(d.text)}</p><div class="actions"><button class="btn" data-act="quick-settings">${T('Backup settings')}</button>${closeBtn(T('OK'))}</div>` };
       case 'message':
         return { title: d.title, sub: d.sub || '', body: `<p class="dlg-text">${d.text}</p><div class="actions">${closeBtn(T('OK'))}</div>` };
       case 'confirm':
@@ -1103,6 +1137,20 @@
       case 'backup-freq': { const st = backupState(); if (A() && st) A().backupSet(el.dataset.val, st.wifiOnly); S.saveNow(); render(); return; }
       case 'backup-net': { const st = backupState(); if (A() && st) A().backupSet(st.frequency, el.dataset.val === 'wifi'); render(); return; }
       case 'backup-now': S.saveNow(); if (A()) A().backupNow(); render(); return;
+      // Back up now, from a page's head (backupBtn): Drive in the Android app, its settings until it is connected, a
+      // backup file in a browser
+      case 'quick-backup': {
+        const st = backupState(), as = (data) => act({ dataset: data, contains: (n) => el.contains(n) }, e);
+        if (!st) return as({ act: 'export' });
+        if (!st.connected) { ui.scroll.settings = 0; return as({ act: 'tab', tab: 'settings' }); }
+        if (st.busy || ui.quick) return;
+        S.saveNow(); A().backupNow();
+        const q = ui.quick = { since: Date.now() };
+        q.timer = setTimeout(() => { followQuick(); render(); }, 6500);
+        render();
+        return;
+      }
+      case 'quick-settings': closeDialog(); ui.scroll.settings = 0; return act({ dataset: { act: 'tab', tab: 'settings' }, contains: (n) => el.contains(n) }, e);
       case 'backup-restore': if (A()) A().backupRestore(); render(); return;
     }
   }
@@ -1280,7 +1328,7 @@
   window.MonthApp = {
     render, ui, back,
     /** The Android app's backup changed state (connected, backed up, failed). */
-    backupChanged() { render(); },
+    backupChanged() { followQuick(); render(); },
     /** A backup fetched from Google Drive, to ask about before it replaces what is here. */
     restoreFrom(text) { askRestore(text, 'drive'); },
   };
