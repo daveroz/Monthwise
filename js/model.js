@@ -319,10 +319,15 @@
       const saved = num(p.saved);
       return { ...p, saved, toCome, extras, estimate: saved + sum(extras.map((x) => x.value)) + toCome, linked: !!line };
     });
-    const saved = sum(pots.map((p) => p.saved)) + of('savings');
+    const potsSaved = sum(pots.map((p) => p.saved));
+    const saved = potsSaved + of('savings');
     const setAside = saved + spending.left + spending.unpaid;
+    // the same free, as it reads best: a savings account counts in what you have and in what is set aside, so it drops
+    // out; what is left is the money in the everyday accounts, less the pots, less what the pay period still needs
+    const everyday = of('spending') - of('credit');
     return {
       today: now, period: spending.period, spending, accounts, have, owed: of('credit'), invested: of('investment'),
+      everyday, potsSaved, spendable: everyday - potsSaved,
       saved, setAside, free: have - setAside, pots, funds, fundsTotal: sum(funds.map((f) => f.amount)), salaries, latestSalary,
       planYear: plan ? year : null,
     };

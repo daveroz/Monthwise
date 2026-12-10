@@ -98,11 +98,15 @@
     'Type a sum and only its total is kept: 1200000+350000 keeps 1,550,000. Switch to Sums for a keyboard with + and ×.':
       'Escribe una suma y solo se guarda su total: 1200000+350000 guarda 1.550.000. Cambia a Sumas para un teclado con + y ×.',
     'Nothing budgeted': 'Nada presupuestado', '{n} over budget': '{n} pasados del presupuesto',
-    '{n} of {m} still to pay': '{n} de {m} por pagar',
-    '{free} free to use: {have} you have, less {aside} set aside': '{free} libres: tienes {have}, menos {aside} apartados',
+    'Free to use until {d}': 'Libre hasta el {d}', 'Free to use': 'Libre para usar', 'Until {d}': 'Hasta el {d}',
+    'How free to use is worked out': 'Cómo se calcula lo libre para usar',
+    'The budgets and bills still ahead need more than you have to spend.': 'Los presupuestos y facturas que faltan necesitan más de lo que tienes para gastar.',
+    'Yours to use once the budgets and bills still ahead are paid.': 'Es tuyo para usar una vez cubiertos los presupuestos y facturas que faltan.',
+    'You have to spend': 'Tienes para gastar', 'In your accounts': 'En tus cuentas', 'Saved in the pots': 'Ahorrado en los bolsillos',
+    'Savings accounts and investments stay out of it: what is in them is not for spending.': 'Las cuentas de ahorro y las inversiones quedan por fuera: lo que hay en ellas no es para gastar.',
     'Budgets': 'Presupuestos',
-    "A budget is the planner's amount for this month, unless you set your own for this period. Expenses you don't track here are bills: tick them off on the Balance page.":
-      'Un presupuesto es el monto del planeador para este mes, a menos que pongas uno propio para este periodo. Los gastos que no llevas aquí son facturas: márcalas en la página Balance.',
+    "A budget is the planner's amount for this month, unless you set your own for this period. Expenses you don't track are bills.":
+      'Un presupuesto es el monto del planeador para este mes, a menos que pongas uno propio para este periodo. Los gastos que no llevas son facturas.',
     'Expense': 'Gasto', 'No date': 'Sin fecha', '{spent} of {budget} · {left} left': '{spent} de {budget} · quedan {left}',
     'Budget this period': 'Presupuesto de este periodo', "Plan's": 'El del plan',
     'The planner has {v} for this month.': 'El planeador tiene {v} para este mes.',
@@ -116,7 +120,7 @@
     'By December: {v}': 'A diciembre: {v}', 'Savings account': 'Cuenta de ahorros', 'Estimate': 'Estimado', 'Today': 'Hoy',
     '×{f} since {when}': '×{f} desde {when}', '{p} a year on average': '{p} al año en promedio',
     'Balance · today': 'Balance · hoy', 'Saved': 'Ahorrado',
-    'Accounts': 'Cuentas', 'Add account': 'Agregar cuenta', 'Still to spend this period': 'Por gastar en este periodo',
+    'Accounts': 'Cuentas', 'Add account': 'Agregar cuenta',
     'Left in the budgets': 'Lo que queda en los presupuestos', 'Tick a bill once it is paid.': 'Marca una factura cuando la pagues.',
     'Add savings pot': 'Agregar bolsillo de ahorro', 'Funds': 'Fondos', 'Add fund': 'Agregar fondo', 'Add salary': 'Agregar salario',
     'To spend from': 'Para gastar', 'Owed on a card': 'Deuda de tarjeta', 'Investment, not counted': 'Inversión, no se cuenta',

@@ -157,6 +157,11 @@ test('the balance: what you have, what is set aside, what is free, and each pot 
   assert.strictEqual(b.saved, 4000000 + 500000);
   assert.strictEqual(b.setAside, 4500000 + 96000 + 500000);
   assert.strictEqual(b.free, b.have - b.setAside);
+  // read another way: the everyday accounts, less the pots, less what the pay period still needs
+  assert.strictEqual(b.everyday, 9000000 - 1200000);
+  assert.strictEqual(b.potsSaved, 4000000);
+  assert.strictEqual(b.spendable, b.everyday - b.potsSaved);
+  assert.strictEqual(b.free, b.spendable - b.spending.left - b.spending.unpaid);
   assert.strictEqual(b.fundsTotal, 7000000);
   assert.strictEqual(Math.round(b.latestSalary), 11500000); // the estimate: 15% on the one before
   const pot = b.pots[0];
