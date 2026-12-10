@@ -470,6 +470,10 @@ button.yweeks { all: unset; box-sizing: border-box; padding: 15px 0 15px 12px; m
 .field-row { display: flex; gap: 10px; align-items: flex-end; }
 .field-row .field { flex: 1; min-width: 0; }
 .field-row .btn { flex: none; }
+/* after an amount was taken away from (or added to) every month: what changed, and an undo */
+.by-done { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 10px 10px 10px 14px; background: var(--sunk); border: 1px solid var(--edge); }
+.by-done p { flex: 1; min-width: 0; margin: 0; font: 400 13px/1.45 var(--font); color: var(--soft); }
+.by-done .btn { flex: none; }
 
 /* the salary over the years: a stepped line */
 /* the salary over the years: the reading on top, the stepped line on a light scale, the years, who paid it */

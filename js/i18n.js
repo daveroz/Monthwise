@@ -159,6 +159,12 @@
     'Like a chat app: a copy of everything goes to your own Google Drive, in a Monthwise folder, as often as you choose. Android also keeps the app in its own phone backup.':
       'Como en una app de chat: una copia de todo va a tu propio Google Drive, en una carpeta Monthwise, tan seguido como elijas. Android también guarda la app en la copia del teléfono.',
     'Backup file': 'Archivo de copia',
+    'Take away or add, in all 12': 'Quitar o sumar, en los 12', 'An amount': 'Un monto', 'Undo': 'Deshacer',
+    'Take it away from every month': 'Quitarlo de cada mes', 'Add it to every month': 'Sumarlo a cada mes',
+    '{v} taken away from each month: {y} less in {year}.': '{v} menos en cada mes: {y} menos en {year}.',
+    '{v} added to each month: {y} more in {year}.': '{v} más en cada mes: {y} más en {year}.',
+    'Up to {v} taken away from each month: {y} less in {year}.': 'Hasta {v} menos en cada mes: {y} menos en {year}.',
+    '{months} had less, so they stop at 0.': '{months} tenían menos, así que quedan en 0.',
     'Backing up…': 'Copiando…', 'Backed up': 'Copia hecha', 'Set up Google Drive backup': 'Configurar la copia en Google Drive',
     "Couldn't back up": 'No se pudo hacer la copia', 'Backup settings': 'Ajustes de copia', 'Save a backup': 'Guardar una copia', 'Restore from a file': 'Restaurar desde un archivo',
     'A backup holds every planner, budget, expense, account and salary. Restoring one replaces what is on this phone.':
@@ -186,7 +192,7 @@
   /** Count words: [English one, English many, Spanish one, Spanish many]. */
   const NOUNS = {
     week: ['week', 'weeks', 'semana', 'semanas'], wk: ['wk', 'wks', 'sem', 'sem'], time: ['time', 'times', 'vez', 'veces'],
-    line: ['line', 'lines', 'línea', 'líneas'],
+    line: ['line', 'lines', 'línea', 'líneas'], month: ['month', 'months', 'mes', 'meses'],
   };
 
   /** 'es' when the app or the browser is set to Spanish, else 'en'. */

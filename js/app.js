@@ -573,6 +573,11 @@
           body += `<div class="field"><span class="lbl">${T('Each month')}</span>${seg([{ val: 'n', label: T('Numbers') }, { val: 's', label: T('Sums') }], ui.sums ? 's' : 'n', 'data-act="sums"', 'sm')}</div>
             <div class="field-row"><div class="field">${moneyWell(`data-bind="line-all" data-id="${esc(l.id)}"`, d.all, null, T('Same every month'))}</div>
               <button class="btn" data-act="line-fill" data-id="${esc(l.id)}">${T('All 12')}</button></div>
+            <div class="field" style="margin-top:12px"><span class="lbl">${T('Take away or add, in all 12')}</span><div class="field-row">
+              <div class="field" style="margin-top:0">${moneyWell(`data-bind="line-by" data-id="${esc(l.id)}"`, d.by, null, T('An amount'))}</div>
+              ${roundBtn(`data-act="line-by" data-id="${esc(l.id)}" data-d="-1"`, 'minus', T('Take it away from every month'), !d.by)}
+              ${roundBtn(`data-act="line-by" data-id="${esc(l.id)}" data-d="1"`, 'plus', T('Add it to every month'), !d.by)}</div></div>
+            ${d.byDone ? `<div class="by-done" data-key="by-done"><p>${d.byDone.text}</p><button class="btn" data-act="line-by-undo" data-id="${esc(l.id)}">${T('Undo')}</button></div>` : ''}
             <div class="mgrid" style="margin-top:12px">${Array.from({ length: 12 }, (_, i) => `<div class="mcell"><span class="lbl"><span>${esc(monthName(i))}</span><span>${I.n(c.weeks[i], 'wk')}</span></span>${moneyWell(`data-bind="line-v" data-id="${esc(l.id)}" data-m="${i}"`, v[i])}</div>`).join('')}</div>
             <p class="dnote">${T('Type a sum and only its total is kept: 1200000+350000 keeps 1,550,000. Switch to Sums for a keyboard with + and ×.')}</p>`;
         } else if (l.kind === 'weekly') {
@@ -1042,7 +1047,26 @@
       case 'line-fill': {
         const l = findLine(id), v = d.all;
         if (v == null) return;
-        l.v = new Array(12).fill(v); delete l.f; d.all = null; changed(); return;
+        l.v = new Array(12).fill(v); delete l.f; d.all = null; d.byDone = null; changed(); return;
+      }
+      // an amount taken away from every month of the line, or added to it; a month with less than that stops at 0
+      case 'line-by': {
+        const l = findLine(id), by = d.by, sign = +el.dataset.d;
+        if (!by) return;
+        const before = Array.from({ length: 12 }, (_, i) => (l.v || [])[i] || 0);
+        l.v = before.map((x) => Math.max(0, x + sign * by)); delete l.f;
+        const moved = Math.abs(l.v.reduce((a, b) => a + b, 0) - before.reduce((a, b) => a + b, 0));
+        const floored = sign < 0 ? before.filter((x) => x < by).length : 0;
+        const said = { v: money(by), y: money(moved), year: p.year };
+        d.byDone = { before, text: (sign > 0 ? T('{v} added to each month: {y} more in {year}.', said) : floored ? T('Up to {v} taken away from each month: {y} less in {year}.', said) : T('{v} taken away from each month: {y} less in {year}.', said))
+          + (floored ? ' ' + T('{months} had less, so they stop at 0.', { months: I.n(floored, 'month') }) : '') };
+        d.by = null;
+        changed(); return;
+      }
+      case 'line-by-undo': {
+        const l = findLine(id);
+        if (!d.byDone) return;
+        l.v = d.byDone.before.slice(); d.byDone = null; changed(); return;
       }
       case 'line-round': findLine(id).round = el.dataset.val === 'yes'; changed(); return;
       case 'line-every': {
@@ -1178,11 +1202,13 @@
       case 'line-name': { const l = findLine(id), old = l.name; l.name = raw; if (old.trim()) S.renamed(old, raw.trim()); break; }
       case 'line-note': findLine(id).note = raw; break;
       case 'line-all': d.all = v; render(); return;
+      case 'line-by': d.by = v; render(); return;
       // a sum keeps only its total; one still being typed waits until it adds up
       case 'line-v': {
         if (f && v == null) return;
         const l = findLine(id);
         (l.v = l.v || new Array(12).fill(0))[+el.dataset.m] = v || 0;
+        if (d.byDone) { d.byDone = null; render(); }
         break;
       }
       case 'line-price': { if (f && v == null) return; findLine(id).price = v || 0; break; }
