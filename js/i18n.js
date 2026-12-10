@@ -165,6 +165,10 @@
     '{v} added to each month: {y} more in {year}.': '{v} más en cada mes: {y} más en {year}.',
     'Up to {v} taken away from each month: {y} less in {year}.': 'Hasta {v} menos en cada mes: {y} menos en {year}.',
     '{months} had less, so they stop at 0.': '{months} tenían menos, así que quedan en 0.',
+    'Take away or add': 'Quitar o sumar', 'Take it away': 'Quitarlo', 'Add it': 'Sumarlo',
+    '{v} taken away: it was {was}, now {now}.': '{v} menos: era {was}, ahora {now}.',
+    '{v} added: it was {was}, now {now}.': '{v} más: era {was}, ahora {now}.',
+    'It had only {was}, so it stops at 0.': 'Solo tenía {was}, así que queda en 0.',
     'Backing up…': 'Copiando…', 'Backed up': 'Copia hecha', 'Set up Google Drive backup': 'Configurar la copia en Google Drive',
     "Couldn't back up": 'No se pudo hacer la copia', 'Backup settings': 'Ajustes de copia', 'Save a backup': 'Guardar una copia', 'Restore from a file': 'Restaurar desde un archivo',
     'A backup holds every planner, budget, expense, account and salary. Restoring one replaces what is on this phone.':

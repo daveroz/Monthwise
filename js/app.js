@@ -74,6 +74,18 @@
   const textWell = (attrs, value, placeholder) => `<input class="well text" autocomplete="off" ${attrs} value="${esc(value)}" placeholder="${esc(placeholder || '')}">`;
   const field = (label, inner) => `<div class="field"><span class="lbl">${label}</span>${inner}</div>`;
   const closeBtn = (label) => `<button class="btn lit" data-act="close">${label || T('Done')}</button>`;
+  /**
+   * Take an amount away, or add it: an amount to type with − and + beside it, then what changed and an undo. `on` is
+   * the attributes naming the record (data-bind, data-act and the undo all carry them), `name` the binding and the act.
+   */
+  function byRow(label, name, on, d, minus, plus) {
+    const off = !(d.by > 0);
+    return `<div class="field" style="margin-top:12px"><span class="lbl">${label}</span><div class="field-row">
+        <div class="field" style="margin-top:0">${moneyWell(`data-bind="${name}" ${on}`, d.by, null, T('An amount'))}</div>
+        ${roundBtn(`data-act="${name}" ${on} data-d="-1"`, 'minus', minus, off)}
+        ${roundBtn(`data-act="${name}" ${on} data-d="1"`, 'plus', plus, off)}</div></div>
+      ${d.byDone ? `<div class="by-done" data-key="by-done"><p>${d.byDone.text}</p><button class="btn" data-act="${name}-undo" ${on}>${T('Undo')}</button></div>` : ''}`;
+  }
   const stepBtn = (key, d, min, max, label, off) => roundBtn(`data-act="step" data-key="${key}" data-d="${d}" data-min="${min}" data-max="${max}"`, d < 0 ? 'minus' : 'plus', label, off);
   const groupName = { income: 'Income', expense: 'Expenses', saving: 'Savings', debt: 'Debt' };
   const groupOne = { income: 'income', expense: 'expense', saving: 'saving', debt: 'debt' };
@@ -551,6 +563,11 @@
 
   // ---------------------------------------------------------------- dialogs
   function findLine(id) { return plan().lines.find((l) => l.id === id); }
+  /** A record on the Balance page and the key of its amount: an account's balance, a pot's saved, a fund's value. */
+  const record = (what, id) => {
+    const [list, key] = { acct: [S.balance.accounts, 'amount'], pot: [S.balance.pots, 'saved'], fund: [S.balance.funds, 'amount'] }[what] || [[]];
+    return [list.find((x) => x.id === id), key];
+  };
   function dialogContent() {
     const d = ui.dialog, p = plan(), s = settings();
     switch (d.type) {
@@ -573,11 +590,7 @@
           body += `<div class="field"><span class="lbl">${T('Each month')}</span>${seg([{ val: 'n', label: T('Numbers') }, { val: 's', label: T('Sums') }], ui.sums ? 's' : 'n', 'data-act="sums"', 'sm')}</div>
             <div class="field-row"><div class="field">${moneyWell(`data-bind="line-all" data-id="${esc(l.id)}"`, d.all, null, T('Same every month'))}</div>
               <button class="btn" data-act="line-fill" data-id="${esc(l.id)}">${T('All 12')}</button></div>
-            <div class="field" style="margin-top:12px"><span class="lbl">${T('Take away or add, in all 12')}</span><div class="field-row">
-              <div class="field" style="margin-top:0">${moneyWell(`data-bind="line-by" data-id="${esc(l.id)}"`, d.by, null, T('An amount'))}</div>
-              ${roundBtn(`data-act="line-by" data-id="${esc(l.id)}" data-d="-1"`, 'minus', T('Take it away from every month'), !d.by)}
-              ${roundBtn(`data-act="line-by" data-id="${esc(l.id)}" data-d="1"`, 'plus', T('Add it to every month'), !d.by)}</div></div>
-            ${d.byDone ? `<div class="by-done" data-key="by-done"><p>${d.byDone.text}</p><button class="btn" data-act="line-by-undo" data-id="${esc(l.id)}">${T('Undo')}</button></div>` : ''}
+            ${byRow(T('Take away or add, in all 12'), 'line-by', `data-id="${esc(l.id)}"`, d, T('Take it away from every month'), T('Add it to every month'))}
             <div class="mgrid" style="margin-top:12px">${Array.from({ length: 12 }, (_, i) => `<div class="mcell"><span class="lbl"><span>${esc(monthName(i))}</span><span>${I.n(c.weeks[i], 'wk')}</span></span>${moneyWell(`data-bind="line-v" data-id="${esc(l.id)}" data-m="${i}"`, v[i])}</div>`).join('')}</div>
             <p class="dnote">${T('Type a sum and only its total is kept: 1200000+350000 keeps 1,550,000. Switch to Sums for a keyboard with + and ×.')}</p>`;
         } else if (l.kind === 'weekly') {
@@ -727,6 +740,7 @@
           title: a.name || T('New account'), sub: T(kindName[a.kind]),
           body: field(T('Name'), textWell(`data-bind="acct-name" data-id="${esc(a.id)}"`, a.name, T('Debit card, cash…'))) +
             field(a.kind === 'credit' ? T('Owed') : T('Balance'), moneyWell(`data-bind="acct-amount" data-id="${esc(a.id)}"`, a.amount)) +
+            byRow(T('Take away or add'), 'rec-by', `data-what="acct" data-id="${esc(a.id)}"`, d, T('Take it away'), T('Add it')) +
             field(T('Kind'), seg(kinds.map(([v, l]) => ({ val: v, label: T(l) })), a.kind, `data-act="acct-kind" data-id="${esc(a.id)}"`, 'sm')) +
             `<p class="dnote">${T(what[a.kind])}</p><div class="actions">${roundBtn(`data-act="acct-delete" data-id="${esc(a.id)}"`, 'trash', T('Delete this account'))}${closeBtn()}</div>`,
           focus: d.isNew ? '[data-bind="acct-name"]' : null,
@@ -744,6 +758,7 @@
           title: pot.name || T('New savings pot'), sub: T('By December: {v}', { v: money(pc.estimate) }),
           body: field(T('Name'), textWell(`data-bind="pot-name" data-id="${esc(pot.id)}"`, pot.name, T('Mortgage, a trip…'))) +
             field(T('Saved'), moneyWell(`data-bind="pot-saved" data-id="${esc(pot.id)}"`, pot.saved)) +
+            byRow(T('Take away or add'), 'rec-by', `data-what="pot" data-id="${esc(pot.id)}"`, d, T('Take it away'), T('Add it')) +
             `<div class="field"><span class="lbl">${T('Fed by the planner line')}</span><div class="card list" style="background:var(--sunk);border:1px solid var(--edge)">${[{ name: '' }].concat(lines).map((l) =>
               `<button class="row" data-act="pot-line" data-id="${esc(pot.id)}" data-name="${esc(l.name)}"><span class="words"><span class="name">${l.name ? esc(l.name) : T('None')}</span></span>${M.sameName(l.name, pot.line) ? icon('check', { cls: 'check', w: 2 }) : ''}</button>`).join('')}</div></div>
             <div class="field"><span class="lbl">${T('Also counts on')}</span><div class="card list" style="background:var(--sunk);border:1px solid var(--edge)">${extras}
@@ -785,6 +800,7 @@
           title: f.name || T('New fund'), sub: T(fundKind[f.kind]),
           body: field(T('Name'), textWell(`data-bind="fund-name" data-id="${esc(f.id)}"`, f.name, T('Pension fund…'))) +
             field(T('Value'), moneyWell(`data-bind="fund-amount" data-id="${esc(f.id)}"`, f.amount, null)) +
+            byRow(T('Take away or add'), 'rec-by', `data-what="fund" data-id="${esc(f.id)}"`, d, T('Take it away'), T('Add it')) +
             field(T('Kind'), seg([{ val: 'pension', label: T('Pension') }, { val: 'severance', label: T('Severance') }, { val: 'other', label: T('Other') }], f.kind, `data-act="fund-kind" data-id="${esc(f.id)}"`)) +
             `<div class="actions">${roundBtn(`data-act="fund-delete" data-id="${esc(f.id)}"`, 'trash', T('Delete this fund'))}${closeBtn()}</div>`,
           focus: d.isNew ? '[data-bind="fund-name"]' : null,
@@ -1052,7 +1068,7 @@
       // an amount taken away from every month of the line, or added to it; a month with less than that stops at 0
       case 'line-by': {
         const l = findLine(id), by = d.by, sign = +el.dataset.d;
-        if (!by) return;
+        if (!(by > 0)) return;
         const before = Array.from({ length: 12 }, (_, i) => (l.v || [])[i] || 0);
         l.v = before.map((x) => Math.max(0, x + sign * by)); delete l.f;
         const moved = Math.abs(l.v.reduce((a, b) => a + b, 0) - before.reduce((a, b) => a + b, 0));
@@ -1123,6 +1139,23 @@
         return openDialog({ type: what, id: nid, isNew: true }, el);
       }
       case 'acct-kind': S.balance.accounts.find((x) => x.id === id).kind = el.dataset.val; changed(); return;
+      // an amount taken away from an account, a pot or a fund, or added to it; one that had less stops at 0
+      case 'rec-by': {
+        const [r, key] = record(el.dataset.what, id), by = d.by, sign = +el.dataset.d;
+        if (!r || !(by > 0)) return;
+        const was = r[key] || 0, now = sign > 0 ? was + by : was < 0 ? was - by : Math.max(0, was - by);
+        r[key] = now;
+        const said = { v: money(by), was: money(was), now: money(now) };
+        d.byDone = { was, text: sign > 0 ? T('{v} added: it was {was}, now {now}.', said)
+          : was >= 0 && was < by ? T('It had only {was}, so it stops at 0.', said) : T('{v} taken away: it was {was}, now {now}.', said) };
+        d.by = null;
+        changed(); return;
+      }
+      case 'rec-by-undo': {
+        const [r, key] = record(el.dataset.what, id);
+        if (!r || !d.byDone) return;
+        r[key] = d.byDone.was; d.byDone = null; changed(); return;
+      }
       case 'acct-delete': S.balance.accounts = S.balance.accounts.filter((x) => x.id !== id); for (const pt of S.balance.pots) pt.extras = pt.extras.filter((x) => !(x.kind === 'account' && x.ref === id)); ui.dialog = null; changed(); return;
       case 'pot-line': S.balance.pots.find((x) => x.id === id).line = el.dataset.name; changed(); return;
       case 'pot-delete': S.balance.pots = S.balance.pots.filter((x) => x.id !== id); ui.dialog = null; changed(); return;
@@ -1202,7 +1235,7 @@
       case 'line-name': { const l = findLine(id), old = l.name; l.name = raw; if (old.trim()) S.renamed(old, raw.trim()); break; }
       case 'line-note': findLine(id).note = raw; break;
       case 'line-all': d.all = v; render(); return;
-      case 'line-by': d.by = v; render(); return;
+      case 'line-by': case 'rec-by': d.by = v; render(); return;
       // a sum keeps only its total; one still being typed waits until it adds up
       case 'line-v': {
         if (f && v == null) return;
@@ -1217,13 +1250,13 @@
       case 'entry-note': { const e = S.period(ui.periodKey || nowKey()).entries.find((x) => x.id === id); e.note = raw; break; }
       case 'entry-date': { const e = S.period(ui.periodKey || nowKey()).entries.find((x) => x.id === id); e.date = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : null; break; }
       case 'acct-name': b.accounts.find((x) => x.id === id).name = raw; break;
-      case 'acct-amount': { if (f && v == null) return; b.accounts.find((y) => y.id === id).amount = v || 0; break; }
+      case 'acct-amount': { if (f && v == null) return; b.accounts.find((y) => y.id === id).amount = v || 0; if (d) d.byDone = null; break; }
       case 'pot-name': b.pots.find((x) => x.id === id).name = raw; break;
-      case 'pot-saved': { if (f && v == null) return; b.pots.find((y) => y.id === id).saved = v || 0; break; }
+      case 'pot-saved': { if (f && v == null) return; b.pots.find((y) => y.id === id).saved = v || 0; if (d) d.byDone = null; break; }
       case 'extra-name': b.pots.find((x) => x.id === id).extras[+el.dataset.i].name = raw; break;
       case 'extra-amount': b.pots.find((x) => x.id === id).extras[+el.dataset.i].amount = v || 0; break;
       case 'fund-name': b.funds.find((x) => x.id === id).name = raw; break;
-      case 'fund-amount': b.funds.find((x) => x.id === id).amount = v || 0; break;
+      case 'fund-amount': b.funds.find((x) => x.id === id).amount = v || 0; if (d) d.byDone = null; break;
       case 'sal-company': b.salaries.find((x) => x.id === id).company = raw; break;
       case 'sal-date': b.salaries.find((x) => x.id === id).date = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : null; break;
       case 'sal-amount': b.salaries.find((x) => x.id === id).amount = v || 0; break;
