@@ -316,22 +316,15 @@
 
   /**
    * Free to use until payday: the main reading on Balance and on Spending. What you have to spend (the everyday
-   * accounts, less what is saved in the pots) against what the pay period still needs (what is left in the budgets and
-   * the bills still to pay). The bar is the larger of the two, with a line where what you have ends: what is free is the
-   * dashed end before it, what is short the hatched end past it. A tap shows the sum.
+   * accounts, less what is saved in the pots), less what the pay period still needs (what is left in the budgets and
+   * the bills still to pay): one figure and a line on what it means. A tap shows the sum.
    */
   function freeCard(b) {
-    const sp = b.spending, can = b.spendable, free = b.free, short = free < 0;
-    const whole = Math.max(can, sp.left + sp.unpaid, 1);
-    const w = (v) => `${((Math.max(0, v) / whole) * 100).toFixed(2)}%`;
-    const bar = `<span class="free-bar" aria-hidden="true">${sp.left > 0 ? `<span style="width:${w(sp.left)};background:var(--expense)"></span>` : ''}${sp.unpaid > 0 ? `<span style="width:${w(sp.unpaid)};background:var(--surplus)"></span>` : ''}${free > 0 ? `<span class="left" style="width:${w(free)}"></span>` : ''}${short ? `<i class="over" style="left:${w(can)}"></i>` : ''}<i class="cap" style="left:${w(can)}"></i></span>`;
-    const row = (mark, name, v) => `<span>${mark}${name}<b>${money(v)}</b></span>`;
+    const sp = b.spending, free = b.free, short = free < 0;
     return `<button class="free" data-act="open" data-dlg="free" data-key="free" aria-label="${T('How free to use is worked out')}">
         <span class="lbl">${T('Free to use until {d}', { d: esc(longDate(sp.period.next)) })}${icon('info')}</span>
         <span class="free-fig${short ? ' short' : ''}">${money(free)}</span>
         <span class="free-say">${short ? T('The budgets and bills still ahead need more than you have to spend.') : T('Yours to use once the budgets and bills still ahead are paid.')}</span>
-        ${bar}
-        <span class="free-rows">${row('<i style="background:var(--expense)"></i>', T('Left in the budgets'), sp.left)}${row('<i style="background:var(--surplus)"></i>', T('Bills to pay'), sp.unpaid)}${row('<i class="cap"></i>', T('You have to spend'), can)}</span>
       </button>`;
   }
   /** A pay period's bills: tick one once it is paid; one paid every few months shows what is set aside for it meanwhile. */
@@ -895,7 +888,6 @@
   function arrive(tab) {
     const page = $('#page-' + tab);
     if (tab === 'planner') { countFigs(page, 300, MO.SETTLED - 300); growColumns(page); }
-    if (tab === 'balance' || tab === 'spending') MO.fill($$('.free-bar span', page), 260, 60, together(260, 60));
     if (tab === 'spending') {
       const tracks = $$('.track span', page), step = Math.min(40, 360 / Math.max(1, tracks.length));
       MO.fill(tracks, 380, step, together(380, step));
