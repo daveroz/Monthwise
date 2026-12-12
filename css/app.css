@@ -494,13 +494,9 @@ button.yweeks { all: unset; box-sizing: border-box; padding: 15px 0 15px 12px; m
 .bal-fig { display: block; margin-top: 10px; font-size: 30px; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bal-note { display: block; margin-top: 8px; font: 400 13px/1.4 var(--font); color: var(--soft); }
 .bal-split.big { margin-top: 16px; height: 10px; }
-.bal-key { display: grid; gap: 8px; margin-top: 12px; }
-.bal-key-row { display: flex; align-items: center; gap: 8px; font: 400 13px/1.2 var(--font); }
-.bal-key-name { flex: 1; min-width: 0; color: var(--soft); }
-.bal-key-v { color: var(--ink); white-space: nowrap; }
 .sw { display: inline-block; flex: none; width: 8px; height: 8px; margin-right: 7px; vertical-align: 0; }
-.bal-key .sw { margin-right: 0; }
 .sw.ring { background: none !important; box-shadow: inset 0 0 0 1.5px var(--tick); }
+.row .name .sw { margin-right: 10px; vertical-align: 1px; }
 .bal-prog { height: 8px; margin-top: 16px; background: #2A2A2A; }
 .bal-prog span, .pot-track span { background: var(--c-aside); }
 .row.pot { padding-top: 14px; padding-bottom: 14px; }
@@ -510,15 +506,16 @@ button.yweeks { all: unset; box-sizing: border-box; padding: 15px 0 15px 12px; m
 .pot-foot { display: flex; justify-content: space-between; gap: 12px; margin-top: 7px; font: 400 12px/1.25 var(--font); color: var(--label); }
 
 /* the salary year by year: the year read, a bar a year on a light scale with the trend dashed through it, the years */
-.yr { padding: 0 16px 18px; }
-/* the chosen year's salaries over the bars: every year's drawn in the same place and only the chosen one seen, so the
-   space is the tallest year's and the chart never moves under the finger */
-.yr-recs { display: grid; border-top: 1px solid var(--div); }
+.yr { position: relative; padding: 20px 16px 18px; }
+.yr::before { content: ''; position: absolute; top: 0; left: 16px; right: 16px; height: 1px; background: var(--div); }
+/* the chosen year's salaries under the bars: every year's drawn in the same place and only the chosen one seen, so
+   the space is the tallest year's and what follows never moves */
+.yr-recs { display: grid; margin-top: 14px; border-top: 1px solid var(--div); }
 .yr-rec { grid-area: 1 / 1; visibility: hidden; }
 .yr-rec.on { visibility: visible; }
 .yr-rec .row { padding-left: 0; padding-right: 0; }
 .yr-rec .row + .row::before { left: 0; right: 0; }
-.yr-chart { display: grid; grid-template-columns: 32px minmax(0, 1fr); grid-template-rows: 150px auto; margin-top: 20px; }
+.yr-chart { display: grid; grid-template-columns: 32px minmax(0, 1fr); grid-template-rows: 150px auto; margin-top: 4px; }
 .yr-y { position: relative; grid-column: 1; grid-row: 1; }
 .yr-y span { position: absolute; right: 6px; transform: translateY(50%); font: 400 10px/1 var(--font); color: var(--label); white-space: nowrap; }
 .yr-plot { position: relative; grid-column: 2; grid-row: 1; box-shadow: 0 1px 0 var(--tick); }

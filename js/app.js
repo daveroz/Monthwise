@@ -318,7 +318,7 @@
    * Free to use until payday: the main reading on Balance and on Spending. What you have to spend (the everyday
    * accounts, less what is saved in the pots), less what the pay period still needs (what is left in the budgets and
    * the bills still to pay): one figure and a line on what it means. A tap shows the sum. On Balance (`full`) it also
-   * says how many days are left and what that is a day, and shows how far through the pay period today is.
+   * says how many days are left, and shows how far through the pay period today is.
    */
   function freeCard(b, full) {
     const sp = b.spending, free = b.free, short = free < 0, per = sp.period;
@@ -328,7 +328,7 @@
       const start = M.dayNo(per.start), next = M.dayNo(per.next), now = M.dayNo(b.today);
       const left = Math.max(1, next - now), len = Math.max(1, next - start), dayIn = Math.min(len, Math.max(1, now - start + 1));
       body = `<span class="free-top"><span class="free-fig${short ? ' short' : ''}">${money(free)}</span>
-          <span class="free-pace">${left === 1 ? T('1 day left') : T('{n} days left', { n: left })}${free > 0 ? `<br>${T('{v} a day', { v: money(free / left) })}` : ''}</span></span>
+          <span class="free-pace">${left === 1 ? T('1 day left') : T('{n} days left', { n: left })}</span></span>
         ${short ? say : ''}
         <span class="free-run" aria-hidden="true"><i style="width:${((dayIn / len) * 100).toFixed(2)}%"></i></span>
         <span class="free-days"><span>${T('Paid {d}', { d: esc(dayMonth(per.start)) })}</span><span>${T('Day {n} of {t}', { n: dayIn, t: len })}</span><span>${T('Payday {d}', { d: esc(dayMonth(per.next)) })}</span></span>`;
@@ -357,6 +357,9 @@
   const kindName = { spending: 'To spend from', savings: 'Savings account', credit: 'Owed on a card', investment: 'Investment, not counted' };
   const fundKind = { pension: 'Pension', severance: 'Severance', other: 'Fund' };
   const kindColour = { spending: 'var(--c-now)', savings: 'var(--c-aside)', investment: 'var(--c-long)', credit: 'var(--ring)' };
+  // one colour for each account counted in what you have, in the accounts' order, never repeated (the chart palette
+  // checks pass for these seven, in this order, on the cards' grey); an eighth and on share the grey
+  const ACCOUNT_COLOURS = ['#5B8FD6', '#CC7A45', '#A884D9', '#00A888', '#D28E05', '#E24D8B', '#0AAC23'];
   const balTabs = [['accounts', 'Accounts'], ['savings', 'Savings'], ['funds', 'Funds'], ['salary', 'Salary']];
   const monthYear = (iso) => { const d = fromIso(iso); return d ? d.toLocaleDateString(loc(), { month: 'short', year: 'numeric' }).replace('.', '') : ''; };
   const riseText = (r) => (r.rise != null ? `${r.rise >= 0 ? '+' : ''}${(r.rise * 100).toFixed(1)}%` : '');
@@ -380,7 +383,7 @@
     const kindSum = (k) => b.accounts.filter((a) => a.kind === k).reduce((s, a) => s + a.amount, 0);
     const december = b.pots.reduce((s, p) => s + p.estimate, 0) + kindSum('savings');
     const sections = strip('balance', balTabs.map(([id, label]) => ({ id, label: T(label), on: id === tab, attrs: `data-act="bal-tab" data-tab="${id}"` })), 'bal-strip', T('Balance sections'));
-    const panel = tab === 'accounts' ? accountsPanel(b, kindSum) : tab === 'savings' ? savingsPanel(b, december) : tab === 'funds' ? fundsPanel(b) : salaryPanel(b, years, trend);
+    const panel = tab === 'accounts' ? accountsPanel(b) : tab === 'savings' ? savingsPanel(b, december) : tab === 'funds' ? fundsPanel(b) : salaryPanel(b, years, trend);
     return `
       <div class="head"><div class="head-text"><span class="kicker">${T('Balance · today')}</span><h1 class="title">${T('Balance')}</h1>
         <span class="sub">${esc(longDate(today()))}</span></div>${backupBtn()}</div>
@@ -388,18 +391,24 @@
       ${sections}
       <div class="card bal-panel" role="region" aria-label="${esc(T(name))}" data-key="bal-panel-${tab}">${panel}</div>`;
   }
-  /** Accounts: what you have, in a bar by kind (an investment shown but not counted), then each account. */
-  function accountsPanel(b, kindSum) {
-    const rows = b.accounts.map((a) => `<button class="row" data-act="open" data-dlg="account" data-id="${esc(a.id)}" data-key="acct-${esc(a.id)}">
-        <span class="words"><span class="name">${esc(a.name || T('Untitled'))}</span><span class="detail">${swatch(kindColour[a.kind], null, a.kind === 'credit')}${T(kindName[a.kind])}</span></span>
-        <span class="value${a.amount ? '' : ' zero'}">${a.kind === 'credit' && a.amount ? '−' : ''}${money(a.amount)}</span></button>`).join('');
-    const keyKinds = [['spending', T('To spend')], ['savings', T('Saving')], ['investment', T('Invested')], ['credit', T('Owed')]].filter(([k]) => b.accounts.some((a) => a.kind === k));
-    const key = keyKinds.map(([k, label]) => `<span class="bal-key-row">${swatch(kindColour[k], null, k === 'credit')}<span class="bal-key-name">${label}</span><span class="bal-key-v">${k === 'credit' && kindSum(k) ? '−' : ''}${money(kindSum(k))}</span></span>`).join('');
+  /**
+   * Accounts: what you have, in a bar with a part for each account it counts (to spend from, or saved), then each
+   * account, its colour beside its name, so the list is the bar's legend. A card's debt comes off what you have and an
+   * investment is kept out of it: neither has a part in the bar, and each says so.
+   */
+  function accountsPanel(b) {
+    const counted = b.accounts.filter((a) => a.kind === 'spending' || a.kind === 'savings');
+    const colour = (a) => { const i = counted.indexOf(a); return i < 0 ? null : ACCOUNT_COLOURS[i] || 'var(--tick)'; };
+    const rows = b.accounts.map((a) => {
+      const c = colour(a), aside = a.kind === 'credit' ? T('Owed on a card') : a.kind === 'investment' ? T('Investment, not counted') : '';
+      return `<button class="row" data-act="open" data-dlg="account" data-id="${esc(a.id)}" data-key="acct-${esc(a.id)}">
+        <span class="words"><span class="name">${c ? swatch(c) : swatch('none', null, true)}${esc(a.name || T('Untitled'))}</span>${aside ? `<span class="detail">${aside}</span>` : ''}</span>
+        <span class="value${a.amount ? '' : ' zero'}">${a.kind === 'credit' && a.amount ? '−' : ''}${money(a.amount)}</span></button>`;
+    }).join('');
     return `<div class="bal-sum">
         <span class="lbl">${T('What you have')}</span>
         <span class="bal-fig fig${b.have < 0 ? ' short' : ''}">${money(b.have)}</span>
-        ${b.accounts.length ? `${split(['spending', 'savings', 'investment'].map((k) => ({ v: kindSum(k), c: kindColour[k] })), 'big')}<span class="bal-key">${key}</span>` : ''}
-        ${kindSum('investment') > 0 ? `<span class="bal-note">${T('Investments are not counted in it.')}</span>` : ''}
+        ${counted.length ? split(counted.map((a) => ({ v: a.amount, c: colour(a) })), 'big') : ''}
       </div>${rows}${addRow('account', T('Add account'))}`;
   }
 
@@ -434,7 +443,7 @@
       </div>${rows}${addRow('fund', T('Add fund'))}`;
   }
 
-  /** Salary: the salary paid now, then each year's average with the trend through them; a year's salaries read over it. */
+  /** Salary: the salary paid now, then each year's average with the trend through them; a year's salaries read under it. */
   function salaryPanel(b, years, trend) {
     const cur = b.currentSalary, chart = yearsChart(b, years, trend);
     // with the chart, each salary is read by touching its year; one with no date, or all of them with no chart, are listed
@@ -456,8 +465,8 @@
   /*
    * The salary year by year: a bar for each year's average (a year resting on an estimate hatched), a scale, the
    * years, and the straight trend through them, dashed. Touch or drag along it (or use the arrow keys) to read a
-   * year: over the bars, the salaries that started that year (or, in a year with none, the one carried into it), each
-   * opening as a tap; it starts on this year. Under it, what the trend adds a year, and how far the salary has come.
+   * year: under the bars, the salaries that started that year (or, in a year with none, the one carried into it), each
+   * opening as a tap; it starts on this year. Then what the trend adds a year, and how far the salary has come.
    */
   /** A year's salaries: those that started in it, or else the one carried into it from before. */
   function yearSalaries(dated, year) {
@@ -512,7 +521,6 @@
     }
     const key = `<span><i class="k-bar"></i>${T('Average that year')}</span>${years.some((y) => y.est) ? `<span><i class="k-est"></i>${T('With an estimate')}</span>` : ''}${trend ? `<span><i class="k-trend"></i>${T('Trend, {v} a year', { v: signed(trend.perYear) })}</span>` : ''}`;
     return `<div class="yr" data-key="yr">
-        <div class="yr-recs">${reads}</div>
         <div class="yr-chart" style="--n:${n}">
           <div class="yr-y" aria-hidden="true">${ticks.map((v) => `<span style="bottom:${H(v).toFixed(2)}%">${esc(compact(v))}</span>`).join('')}</div>
           <div class="yr-plot">
@@ -522,6 +530,7 @@
           </div>
           <div class="yr-x" aria-hidden="true">${xs}</div>
         </div>
+        <div class="yr-recs">${reads}</div>
         <div class="yr-key" aria-hidden="true">${key}</div>
         ${sum ? `<p class="yr-sum">${sum}</p>` : ''}
       </div>`;
