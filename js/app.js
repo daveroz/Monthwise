@@ -350,14 +350,14 @@
 
   // ---------------------------------------------------------------- balance
   /*
-   * Balance: the free card, then four sections, a tab each (accounts, savings, funds, the salary), each tab showing
-   * its total and a small picture of what is in it; under the tabs, the chosen section. One colour for each kind of
-   * money: ready to spend, set aside, long term (the chart palette checks pass for them on the cards' grey).
+   * Balance: the free card, then four sections in a strip, as the pay periods are on Spending (accounts, savings,
+   * funds, the salary); under it, the chosen section. One colour for each kind of money: ready to spend, set aside,
+   * long term (the chart palette checks pass for them on the cards' grey).
    */
   const kindName = { spending: 'To spend from', savings: 'Savings account', credit: 'Owed on a card', investment: 'Investment, not counted' };
   const fundKind = { pension: 'Pension', severance: 'Severance', other: 'Fund' };
   const kindColour = { spending: 'var(--c-now)', savings: 'var(--c-aside)', investment: 'var(--c-long)', credit: 'var(--ring)' };
-  const balTabs = [['accounts', 'Accounts', 'card'], ['savings', 'Savings', 'lock'], ['funds', 'Funds', 'history'], ['salary', 'Salary', 'chart']];
+  const balTabs = [['accounts', 'Accounts'], ['savings', 'Savings'], ['funds', 'Funds'], ['salary', 'Salary']];
   const monthYear = (iso) => { const d = fromIso(iso); return d ? d.toLocaleDateString(loc(), { month: 'short', year: 'numeric' }).replace('.', '') : ''; };
   const riseText = (r) => (r.rise != null ? `${r.rise >= 0 ? '+' : ''}${(r.rise * 100).toFixed(1)}%` : '');
   const compact = (v) => new Intl.NumberFormat(I.lang === 'es' ? 'es-CO' : 'en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(v); // 20M, not 20m
@@ -375,37 +375,19 @@
 
   function renderBalance() {
     const b = M.computeBalance(S.data, today());
-    const tab = balTabs.some((t) => t[0] === ui.balTab) ? ui.balTab : 'accounts', at = balTabs.findIndex((t) => t[0] === tab);
+    const tab = balTabs.some((t) => t[0] === ui.balTab) ? ui.balTab : 'accounts', name = balTabs.find((t) => t[0] === tab)[1];
     const years = M.salaryYears(b.salaries, b.today), trend = M.salaryTrend(years, b.today);
     const kindSum = (k) => b.accounts.filter((a) => a.kind === k).reduce((s, a) => s + a.amount, 0);
     const december = b.pots.reduce((s, p) => s + p.estimate, 0) + kindSum('savings');
-    const figs = { accounts: b.have, savings: b.saved, funds: b.fundsTotal, salary: b.currentSalary ? b.currentSalary.amount : 0 };
-    const minis = {
-      accounts: split(['spending', 'savings', 'investment'].map((k) => ({ v: kindSum(k), c: kindColour[k] }))),
-      savings: `<span class="bal-meter" aria-hidden="true"><i style="width:${percentOf(b.saved, december)}%"></i></span>`,
-      funds: split(b.funds.map((f, i) => ({ v: f.amount, c: 'var(--c-long)', o: fundShade(i) }))),
-      salary: miniYears(years),
-    };
-    const tabsHtml = `<div class="bal-tabs" role="tablist" aria-label="${T('Balance sections')}" style="--at:${at}" data-key="bal-tabs">${balTabs.map(([id, name, ic]) => {
-      const on = id === tab;
-      return `<button type="button" role="tab" class="bal-tab" id="bal-tab-${id}" data-act="bal-tab" data-tab="${id}" data-key="bal-tab-${id}" aria-selected="${on}" aria-controls="bal-panel" aria-label="${esc(T(name))}, ${money(figs[id])}">
-          ${icon(ic, { cls: 'bt-icon', on })}<span class="bt-name">${T(name)}</span><span class="bt-fig">${esc(compact(figs[id]))}</span><span class="bt-mini">${minis[id]}</span></button>`;
-    }).join('')}<span class="bal-glide" aria-hidden="true"></span></div>`;
+    const sections = strip('balance', balTabs.map(([id, label]) => ({ id, label: T(label), on: id === tab, attrs: `data-act="bal-tab" data-tab="${id}"` })), 'bal-strip', T('Balance sections'));
     const panel = tab === 'accounts' ? accountsPanel(b, kindSum) : tab === 'savings' ? savingsPanel(b, december) : tab === 'funds' ? fundsPanel(b) : salaryPanel(b, years, trend);
     return `
       <div class="head"><div class="head-text"><span class="kicker">${T('Balance · today')}</span><h1 class="title">${T('Balance')}</h1>
         <span class="sub">${esc(longDate(today()))}</span></div>${backupBtn()}</div>
       ${freeCard(b, true)}
-      ${tabsHtml}
-      <div class="card bal-panel" id="bal-panel" role="tabpanel" aria-labelledby="bal-tab-${tab}" data-key="bal-panel-${tab}">${panel}</div>`;
+      ${sections}
+      <div class="card bal-panel" role="region" aria-label="${esc(T(name))}" data-key="bal-panel-${tab}">${panel}</div>`;
   }
-  /** The salary tab's picture: the last ten years' averages as small columns, an estimate's dimmer. */
-  function miniYears(years) {
-    const last = years.slice(-10), max = Math.max(1, ...last.map((y) => y.average));
-    if (!last.length) return '<span class="bal-split empty" aria-hidden="true"></span>';
-    return `<span class="bt-years" aria-hidden="true">${last.map((y) => `<i${y.est ? ' class="est"' : ''} style="height:${Math.max(10, (y.average / max) * 100).toFixed(1)}%"></i>`).join('')}</span>`;
-  }
-
   /** Accounts: what you have, in a bar by kind (an investment shown but not counted), then each account. */
   function accountsPanel(b, kindSum) {
     const rows = b.accounts.map((a) => `<button class="row" data-act="open" data-dlg="account" data-id="${esc(a.id)}" data-key="acct-${esc(a.id)}">
@@ -980,14 +962,14 @@
       MO.fill(tracks, 380, step, together(380, step));
     }
     if (tab === 'balance') {
-      // the tabs' small bars and columns and the open section's, all landing together
-      const fills = $$('.free-run i, .bt-mini .bal-split, .bal-meter i, .bal-panel .bal-split, .bal-panel .track span', page), step = Math.min(40, 360 / Math.max(1, fills.length));
+      // the pay period so far and the open section's bars and columns, all landing together
+      const fills = $$('.free-run i, .bal-panel .bal-split, .bal-panel .track span', page), step = Math.min(40, 360 / Math.max(1, fills.length));
       MO.fill(fills, 380, step, together(380, step));
-      const cols = $$('.bt-years i, .yr-bar', page), cstep = Math.min(30, 300 / Math.max(1, cols.length));
+      const cols = $$('.yr-bar', page), cstep = Math.min(30, 300 / Math.max(1, cols.length));
       MO.grow(cols, 300, cstep, together(300, cstep));
     }
   }
-  /** A section of Balance opening under its tab: it rises in, its bars fill and its columns grow, done by 0.9 s. */
+  /** A section of Balance opening under the strip: it rises in, its bars fill and its columns grow, done by 0.9 s. */
   function panelIn(panel) {
     if (!panel) return;
     MO.rise([panel], 0);
