@@ -3,7 +3,7 @@
  * every planner, a month at a time, the totals and shares, what is left over, the debt capacity, the budgets, and
  * the balance (what you have, what is set aside, what is free, each pot's estimate).
  *
- *   node tests/check_import.js monthwise-backup.json        (reads monthwise-backup.json.check.json beside it)
+ *   node tests/check_import.js budgetwise-backup.json        (reads budgetwise-backup.json.check.json beside it)
  *
  * Not one of the tests (it needs your workbook); run by hand after an import.
  */

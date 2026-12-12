@@ -1,5 +1,5 @@
 /*
- * Monthwise in Nova 2, the driver display, as the trip planner is drawn: black and steps of grey for every surface,
+ * Budgetwise in Nova 2, the driver display, as the trip planner is drawn: black and steps of grey for every surface,
  * square edges, round icon buttons, bold uppercase titles. Colour appears only where it carries meaning: the accent
  * (clay) on a chosen switch and the start-up lines, and one colour for each kind of money in the charts (spent,
  * saved, owed, left over). Motion (start-up, page changes, switches, rings, charts) lives in js/motion.js.
@@ -334,7 +334,7 @@ button.st-explain:focus-visible { outline: 1.5px solid var(--accent); outline-of
   body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 
-/* ------------------------------------------------------------------ Monthwise */
+/* ------------------------------------------------------------------ Budgetwise */
 /* the months of a planner, in a strip under the years: the pay period running now has a clay mark */
 .strip.months { height: 40px; margin-top: -6px; }
 .strip.months .chip { padding: 0 13px; font-size: 11px; }

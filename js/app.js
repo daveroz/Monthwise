@@ -1,5 +1,5 @@
 /*
- * Monthwise: the Finance Book workbook as a phone app, in Nova 2 (black and steps of grey, square edges, round icon
+ * Budgetwise: the Finance Book workbook as a phone app, in Nova 2 (black and steps of grey, square edges, round icon
  * buttons, the car's lights in its motion). Four pages, drawn from the state on every change and patched into place
  * (js/morph.js); motion in js/motion.js.
  *
@@ -536,7 +536,7 @@
       <div class="head"><div class="head-text"><span class="kicker">${T('Settings')}</span><h1 class="title">${T('Settings')}</h1><span class="sub">${T('Backups, payday and money')}</span></div>${backupBtn()}</div>
       <div class="sec-head" style="padding-top:8px"><h2 class="section">${T('Google Drive backup')}</h2></div>
       <div class="card">${drive}</div>
-      <p class="hint">${T('Like a chat app: a copy of everything goes to your own Google Drive, in a Monthwise folder, as often as you choose. Android also keeps the app in its own phone backup.')}</p>
+      <p class="hint">${T('Like a chat app: a copy of everything goes to your own Google Drive, in a Budgetwise folder, as often as you choose. Android also keeps the app in its own phone backup.')}</p>
       <div class="sec-head"><h2 class="section">${T('Backup file')}</h2></div>
       <div class="card"><div class="pad" style="padding-top:16px"><div class="actions" style="margin-top:0"><button class="btn" data-act="export">${icon('share')}${T('Save a backup')}</button><button class="btn" data-act="import">${icon('download')}${T('Restore from a file')}</button></div></div></div>
       <p class="hint">${T('A backup holds every planner, budget, expense, account and salary. Restoring one replaces what is on this phone.')}</p>
@@ -551,7 +551,7 @@
         ${field(T('Debt capacity'), `<label class="well money"><span class="code">%</span><input inputmode="decimal" autocomplete="off" data-bind="capacity" value="${esc(+(s.capacity * 100).toFixed(2))}" placeholder="35"></label>`)}
         <p class="dnote">${T('Debt capacity is what is left of the salary after expenses, times this share: what a new loan could take each month.')}</p>
       </div></div>
-      <p class="hint">${T('Your figures stay on this phone, and in your own Google Drive if you turn backups on. Monthwise has no server.')}</p>`;
+      <p class="hint">${T('Your figures stay on this phone, and in your own Google Drive if you turn backups on. Budgetwise has no server.')}</p>`;
   }
 
   // ---------------------------------------------------------------- dialogs
@@ -959,7 +959,7 @@
 
   function pickFile() { $('#import-file').click(); }
   function exportFile() {
-    const name = `Monthwise backup ${iso(today())}.json`, text = S.exportJSON();
+    const name = `Budgetwise backup ${iso(today())}.json`, text = S.exportJSON();
     if (A() && A().save) { A().save(name, text); return; }
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
@@ -972,7 +972,7 @@
       const info = S.peek(text);
       openDialog({ type: 'restore', text, source, name, info });
     } catch (err) {
-      openDialog({ type: 'message', title: T("Couldn't restore"), sub: name || '', text: T("That isn't a Monthwise backup. Save one from Settings, or make one from the workbook with tools/import_workbook.py.") });
+      openDialog({ type: 'message', title: T("Couldn't restore"), sub: name || '', text: T("That isn't a Budgetwise backup. Save one from Settings, or make one from the workbook with tools/import_workbook.py.") });
     }
   }
 
@@ -1358,7 +1358,7 @@
 
   // ---------------------------------------------------------------- start
   document.documentElement.lang = I.lang;
-  document.title = 'Monthwise';
+  document.title = 'Budgetwise';
   for (const [sel, label] of [['#page-planner', 'Planner'], ['#page-spending', 'Spending'], ['#page-balance', 'Balance'], ['#page-settings', 'Settings'], ['#tabbar', 'Pages']]) {
     const el = $(sel); if (el) el.setAttribute('aria-label', T(label));
   }

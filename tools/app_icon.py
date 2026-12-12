@@ -1,6 +1,6 @@
 """Nova's app icons: one family, drawn the way the driver display is drawn. On black, each app's one object in a
 single light grey line (#F2F2F2, 3.2 dp, square ends and square corners) and one part of it in the clay accent.
-(A copy of Nova_Visuals' tools/app_icon.py, with Monthwise's mark added.)
+(A copy of Nova_Visuals' tools/app_icon.py, with Budgetwise's mark added.)
 Nothing else: no glass, no gradients, no glow, no second colour. (Until December 2026 a small bright point of light
 sat on each mark, on a corner, a rim or a blip; it's gone, so the mark alone carries the icon.)
 
@@ -10,9 +10,9 @@ sat on each mark, on a corner, a rim or a blip; it's gone, so the mark alone car
     python3 tools/app_icon.py <app> banner <file> <width> <height> <label>    an Android TV banner
     python3 tools/app_icon.py sheet <dir>                     every app at 512 px (full, and its themed silhouette)
 
-Apps: trip (the trip planner), sab (SAB Monitor), loto (LotoLab), fuji (Fuji Remote), worldly (Worldly), month
-(Monthwise) and tv (Deco Launcher). `res` replaces the mipmaps already in the directory in their own format (png or webp) and adds what's
-missing as png. Everything is placed on the adaptive icon's 108 dp grid: launchers show about the middle 72 dp, and
+Apps: trip (the trip planner), sab (SAB Monitor), loto (LotoLab), fuji (Fuji Remote), worldly (Worldly), budget
+(Budgetwise, once Monthwise) and tv (Deco Launcher). `res` replaces the mipmaps already in the directory in their own
+format (png or webp) and adds what's missing as png. Everything is placed on the adaptive icon's 108 dp grid: launchers show about the middle 72 dp, and
 each mark keeps inside the 66 dp safe circle."""
 import math
 import os
@@ -119,10 +119,11 @@ MARKS = {
     'worldly': dict(
         line=frame(35.5, 35.5, 50.5, 50.5) + frame(35.5, 57.5, 50.5, 72.5) + frame(57.5, 57.5, 72.5, 72.5),
         clay=diamond(65, 43, 9.2)),
-    # a month on a calendar page: its two rings and header, and payday lit in clay
-    'month': dict(
-        line=frame(33, 37, 75, 74) + line((33, 47.5), (75, 47.5)) + line((44, 31), (44, 41)) + line((64, 31), (64, 41)),
-        clay=[rect(58, 57, 67, 66)]),
+    # a wallet, its clasp pocket on the right, the snap a clay coin (until December 2026, as Monthwise: a calendar
+    # page, payday lit in clay)
+    'budget': dict(
+        line=line((71, 47), (71, 38), (31, 38), (31, 74), (71, 74), (71, 65)) + frame(54, 47, 77, 65),
+        clay=disc(63, 56, 4.4)),
     # a television on its stand, the chosen tile's line lit in clay
     'tv': dict(
         line=frame(32, 35, 76, 65) + line((54, 65), (54, 72)) + line((45, 72), (63, 72)),

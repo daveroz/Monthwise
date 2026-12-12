@@ -51,8 +51,12 @@ import java.util.UUID;
  * The lines above "Everything below" are the app's own; the rest is the same in each app that backs up this way.
  */
 final class DriveBackup {
-    static final String FOLDER = "Monthwise";
-    static final String FILE = "Monthwise backup.json";
+    static final String FOLDER = "Budgetwise";
+    static final String FILE = "Budgetwise backup.json";
+    /** The names from before the app was renamed (Monthwise, until December 2026): a folder or backup found under one
+     *  is still the app's, and takes the new name the next time it is reached. */
+    static final String OLD_FOLDER = "Monthwise";
+    static final String OLD_FILE = "Monthwise backup.json";
     static final int JOB_ID = 4021;
 
     // Everything below is the same in each app that backs up this way.
@@ -419,18 +423,22 @@ final class DriveBackup {
             String known = p.getString("folder:" + account, null);
             if (known != null) {
                 try {
-                    JSONObject f = call("GET", FILES + "/" + known + "?fields=id,trashed", null, null).json();
-                    if (!f.optBoolean("trashed")) return known;
+                    JSONObject f = call("GET", FILES + "/" + known + "?fields=id,name,trashed", null, null).json();
+                    if (!f.optBoolean("trashed")) {
+                        renameOld(known, f.optString("name"), OLD_FOLDER, FOLDER);
+                        return known;
+                    }
                 } catch (Failed e) {
                     if (e.retry || e.setup) throw e; // gone (404): look for it again
                 }
             }
-            String query = "mimeType='" + FOLDER_TYPE + "' and name='" + FOLDER + "' and trashed=false";
-            JSONArray found = call("GET", FILES + "?spaces=drive&pageSize=1&fields=files(id)&q=" + q(query), null, null)
+            String query = "mimeType='" + FOLDER_TYPE + "' and (" + named(FOLDER, OLD_FOLDER) + ") and trashed=false";
+            JSONArray found = call("GET", FILES + "?spaces=drive&pageSize=1&fields=files(id,name)&q=" + q(query), null, null)
                     .json().getJSONArray("files");
             String id = null;
             if (found.length() > 0) {
                 id = found.getJSONObject(0).getString("id");
+                renameOld(id, found.getJSONObject(0).optString("name"), OLD_FOLDER, FOLDER);
             } else if (make) {
                 JSONObject meta = new JSONObject().put("name", FOLDER).put("mimeType", FOLDER_TYPE);
                 id = call("POST", FILES + "?fields=id", "application/json; charset=UTF-8",
@@ -442,10 +450,30 @@ final class DriveBackup {
 
         /** The backup file in the folder, newest first: {id, size, modifiedTime}, or null. */
         JSONObject find(String folder) throws NeedsUser, Failed, IOException, JSONException {
-            String query = "name='" + FILE + "' and '" + folder + "' in parents and trashed=false";
+            String query = "(" + named(FILE, OLD_FILE) + ") and '" + folder + "' in parents and trashed=false";
             JSONArray found = call("GET", FILES + "?spaces=drive&pageSize=1&orderBy=modifiedTime%20desc"
-                    + "&fields=files(id,size,modifiedTime)&q=" + q(query), null, null).json().getJSONArray("files");
-            return found.length() > 0 ? found.getJSONObject(0) : null;
+                    + "&fields=files(id,name,size,modifiedTime)&q=" + q(query), null, null).json().getJSONArray("files");
+            if (found.length() == 0) return null;
+            JSONObject file = found.getJSONObject(0);
+            renameOld(file.getString("id"), file.optString("name"), OLD_FILE, FILE);
+            return file;
+        }
+
+        /** A Drive query's name test: the name, or the old one (if the app had one). */
+        private static String named(String name, String old) {
+            return "name='" + name + "'" + (old == null ? "" : " or name='" + old + "'");
+        }
+
+        /** A folder or file the app made under its old name takes the new one. If Drive won't rename it, it keeps
+         *  working under the old name. */
+        void renameOld(String id, String name, String old, String now) throws NeedsUser, IOException {
+            if (old == null || !old.equals(name)) return;
+            try {
+                byte[] meta = new JSONObject().put("name", now).toString().getBytes(StandardCharsets.UTF_8);
+                call("PATCH", FILES + "/" + id + "?fields=id", "application/json; charset=UTF-8", meta);
+            } catch (Failed | JSONException e) {
+                // the old name does no harm
+            }
         }
 
         void create(String folder, byte[] data) throws NeedsUser, Failed, IOException, JSONException {

@@ -2,8 +2,8 @@ plugins {
     id 'com.android.application'
 }
 
-// Monthwise itself is the web app at the root of the repository. Each build copies it into the APK's assets, so the
-// app is the same Monthwise, works offline and needs no server.
+// Budgetwise itself is the web app at the root of the repository. Each build copies it into the APK's assets, so the
+// app is the same Budgetwise, works offline and needs no server.
 def webRoot = rootProject.file('..')
 def webOut = layout.buildDirectory.dir('generated/web').get().asFile
 project.sync {

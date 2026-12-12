@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Monthwise</string>
+    <string name="app_name">Budgetwise</string>
     <string name="saved">Backup saved</string>
     <string name="save_failed">Couldn\'t save the file</string>
     <string name="no_saver">No app here can save files</string>
     <string name="not_connected">Google Drive isn\'t connected</string>
     <string name="setup_needed">Google doesn\'t know this app yet: see Settings</string>
-    <string name="no_backup_found">There\'s no Monthwise backup in this Google Drive yet</string>
+    <string name="no_backup_found">There\'s no Budgetwise backup in this Google Drive yet</string>
     <!-- why the last backup failed: the page shows "Last try failed: …" -->
     <string name="err_offline">no connection to Google Drive</string>
     <string name="err_reconnect">Google asks you to connect again</string>

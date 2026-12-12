@@ -1,12 +1,12 @@
 /*
- * What Monthwise keeps: the planners (one a year), what you track and spend each pay period, your accounts, savings
+ * What Budgetwise keeps: the planners (one a year), what you track and spend each pay period, your accounts, savings
  * pots, funds and salaries, and the settings. Kept in this browser (localStorage), saved a moment after each
  * change; in the Android app also written to a file the app backs up (Android's own backup, and Google Drive when
  * that is on). A backup is the whole of it as JSON; restoring one replaces what is here.
  */
 (function (root) {
   const M = root.MonthModel;
-  const KEY = 'monthwise.v1';
+  const KEY = 'monthwise.v1'; // the app's first name, Monthwise: kept, so what is here carries over
   const tr = (s) => (root.MonthI18n ? root.MonthI18n.T(s) : s);
   const uid = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
   const DEFAULT_SETTINGS = { currency: 'COP', payday: 25, shift: 'before', capacity: 0.35 };
@@ -151,7 +151,7 @@
 
   function serialize() {
     const { fromBackup, ...rest } = data;
-    return JSON.stringify(Object.assign({ app: 'monthwise' }, rest));
+    return JSON.stringify(Object.assign({ app: 'monthwise' }, rest)); // a backup's mark, kept from the first name
   }
   function saveNow() {
     clearTimeout(timer);
@@ -225,7 +225,7 @@
     /** Reads a backup without keeping it: what it holds, for asking before it replaces what is here. */
     peek(text) {
       const j = JSON.parse(text);
-      if (!j || j.app !== 'monthwise' || !Array.isArray(j.plans)) throw new Error('not a Monthwise backup');
+      if (!j || j.app !== 'monthwise' || !Array.isArray(j.plans)) throw new Error('not a Budgetwise backup');
       const s = repair(j);
       return { state: s, plans: s.plans.map((p) => p.year), exported: j.exported || null, updated: s.updated };
     },

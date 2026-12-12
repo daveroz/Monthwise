@@ -1,6 +1,6 @@
-"""Turns the Finance Book workbook (Excel) into a Monthwise backup, to restore in the app (Settings, Restore from a file).
+"""Turns the Finance Book workbook (Excel) into a Budgetwise backup, to restore in the app (Settings, Restore from a file).
 
-    python3 tools/import_workbook.py Finance_Book.xlsx monthwise-backup.json [--today 2026-12-09]
+    python3 tools/import_workbook.py Finance_Book.xlsx budgetwise-backup.json [--today 2026-12-09]
 
 Needs openpyxl. What it reads, and how each formula becomes the app's:
 

@@ -1,5 +1,5 @@
 /*
- * Monthwise's words in English and Spanish. The language follows the phone: the Android app passes on the app's own
+ * Budgetwise's words in English and Spanish. The language follows the phone: the Android app passes on the app's own
  * language (which can be set apart from the phone's on Android 13 and later), and the browser its first language.
  * Spanish of any region gets Spanish; everything else gets English.
  *
@@ -156,8 +156,8 @@
     "Google lets the app into Drive only once it's registered in Google Cloud, a one-time setup (see the README). Register it with these two, exactly:":
       'Google deja entrar a la app a Drive solo cuando está registrada en Google Cloud, algo que se hace una vez (mira el README). Regístrala con estos dos datos, tal cual:',
     'Backups, payday and money': 'Copias, día de pago y dinero', 'Google Drive backup': 'Copia en Google Drive',
-    'Like a chat app: a copy of everything goes to your own Google Drive, in a Monthwise folder, as often as you choose. Android also keeps the app in its own phone backup.':
-      'Como en una app de chat: una copia de todo va a tu propio Google Drive, en una carpeta Monthwise, tan seguido como elijas. Android también guarda la app en la copia del teléfono.',
+    'Like a chat app: a copy of everything goes to your own Google Drive, in a Budgetwise folder, as often as you choose. Android also keeps the app in its own phone backup.':
+      'Como en una app de chat: una copia de todo va a tu propio Google Drive, en una carpeta Budgetwise, tan seguido como elijas. Android también guarda la app en la copia del teléfono.',
     'Backup file': 'Archivo de copia',
     'Take away or add, in all 12': 'Quitar o sumar, en los 12', 'An amount': 'Un monto', 'Undo': 'Deshacer',
     'Take it away from every month': 'Quitarlo de cada mes', 'Add it to every month': 'Sumarlo a cada mes',
@@ -182,14 +182,14 @@
     'Money': 'Dinero', 'Currency': 'Moneda',
     'Debt capacity is what is left of the salary after expenses, times this share: what a new loan could take each month.':
       'La capacidad de endeudamiento es lo que queda del salario después de los gastos, por este porcentaje: lo que un crédito nuevo podría tomar cada mes.',
-    'Your figures stay on this phone, and in your own Google Drive if you turn backups on. Monthwise has no server.':
-      'Tus cifras se quedan en este teléfono, y en tu propio Google Drive si activas las copias. Monthwise no tiene servidor.',
+    'Your figures stay on this phone, and in your own Google Drive if you turn backups on. Budgetwise has no server.':
+      'Tus cifras se quedan en este teléfono, y en tu propio Google Drive si activas las copias. Budgetwise no tiene servidor.',
     'Restore this backup?': '¿Restaurar esta copia?', 'From Google Drive': 'Desde Google Drive',
     'It replaces everything on this phone with the backup: {plans}.': 'Reemplaza todo lo que hay en este teléfono por la copia: {plans}.',
     'planners for {y}': 'planeadores de {y}', 'no planners': 'sin planeadores', 'Made {when}.': 'Hecha el {when}.',
     "Couldn't restore": 'No se pudo restaurar',
-    "That isn't a Monthwise backup. Save one from Settings, or make one from the workbook with tools/import_workbook.py.":
-      'Esa no es una copia de Monthwise. Guarda una desde Ajustes, o crea una desde el libro con tools/import_workbook.py.',
+    "That isn't a Budgetwise backup. Save one from Settings, or make one from the workbook with tools/import_workbook.py.":
+      'Esa no es una copia de Budgetwise. Guarda una desde Ajustes, o crea una desde el libro con tools/import_workbook.py.',
     'Restored': 'Restaurado', 'Everything from the backup is on this phone now.': 'Todo lo de la copia ya está en este teléfono.',
   };
 

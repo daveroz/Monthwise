@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Android's own backup and phone-to-phone transfer (Android 12 and later): only the copy of your figures the app
-     keeps for it. On a new phone, Monthwise starts from it when its own storage is empty. -->
+     keeps for it. On a new phone, Budgetwise starts from it when its own storage is empty. -->
 <data-extraction-rules>
     <cloud-backup>
         <include domain="file" path="backup/snapshot.json" />

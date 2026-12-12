@@ -13,6 +13,8 @@ android/local.properties
 *.xls
 monthwise-backup*.json
 Monthwise backup*.json
+budgetwise-backup*.json
+Budgetwise backup*.json
 *.check.json
 
 __pycache__/

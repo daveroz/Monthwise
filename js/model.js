@@ -1,5 +1,5 @@
 /*
- * Monthwise's arithmetic, kept apart from the pages so Node's tests can check it (tests/model.test.js). It is the
+ * Budgetwise's arithmetic, kept apart from the pages so Node's tests can check it (tests/model.test.js). It is the
  * workbook's formulas, written once:
  *
  *   Pay periods   A month runs from its payday to the next one: "January" is the money paid on 25 January, spent

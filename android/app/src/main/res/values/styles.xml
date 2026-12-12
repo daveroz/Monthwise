@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Nova's black room behind Monthwise, from the first frame; the clay light for the cursor and handles -->
+    <!-- Nova's black room behind Budgetwise, from the first frame; the clay light for the cursor and handles -->
     <style name="AppTheme" parent="@android:style/Theme.DeviceDefault.NoActionBar">
         <item name="android:colorAccent">#C18B68</item>
         <item name="android:colorControlActivated">#C18B68</item>

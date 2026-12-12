@@ -32,7 +32,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Monthwise, full screen. The web app at the root of the repository is bundled in the APK's assets and served from
+ * Budgetwise, full screen. The web app at the root of the repository is bundled in the APK's assets and served from
  * https://appassets.androidplatform.net (the host Android sets aside for an app's own files), so it has a proper
  * origin for its saved figures and works offline. It never goes online itself: only the Google Drive backups do,
  * from here (DriveBackup).
@@ -148,7 +148,7 @@ public class MainActivity extends Activity {
 
     /**
      * Connects Drive, restores from it or backs up now, away from the screen's thread; when Google first wants the
-     * user's say (which account, and that Monthwise may keep its own files in it), shows its screen and carries on
+     * user's say (which account, and that Budgetwise may keep its own files in it), shows its screen and carries on
      * after it.
      */
     private void drive(String what, String account) {
@@ -206,7 +206,7 @@ public class MainActivity extends Activity {
     /** What the page can ask of the app: window.MonthAndroid. */
     private class Bridge {
         /** The app's language, first choice first (e.g. "es-CO,en-US"): the phone's, or the one picked for this app
-         *  in Settings, Apps, Monthwise, Language. The page shows Spanish when it starts with "es". */
+         *  in Settings, Apps, Budgetwise, Language. The page shows Spanish when it starts with "es". */
         @JavascriptInterface
         public String locale() {
             return getResources().getConfiguration().getLocales().toLanguageTags();

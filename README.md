@@ -1,10 +1,15 @@
-# Monthwise
+# Budgetwise
 
 A year's money, month by month, on the phone: the Finance Book workbook as an app, in Nova's look (black, steps of
 grey, one clay accent, the car's lights in its motion). English and Spanish, following the phone.
 
-**Install:** [Monthwise.apk](https://github.com/daveroz/Finance_Manager/releases/download/latest/Monthwise.apk), the
+**Install:** [Budgetwise.apk](https://github.com/daveroz/Monthwise/releases/download/latest/Budgetwise.apk), the
 newest build, signed with the same key every time, so each one installs over the last.
+
+Until December 2026 the app was called Monthwise. Inside it keeps that name where a change would lose something: its
+package (`app.monthwise`), so it installs over Monthwise as an update; what it keeps on the phone; and the backups' own
+mark, so older backup files still restore. A Monthwise folder in Google Drive is found and renamed Budgetwise on the
+next backup.
 
 | Page | What it holds | From the workbook |
 |---|---|---|
@@ -45,8 +50,8 @@ your computer and restore it in the app (Settings, **Restore from a file**):
 
 ```sh
 pip install openpyxl
-python3 tools/import_workbook.py Finance_Book.xlsx monthwise-backup.json
-node tests/check_import.js monthwise-backup.json     # every figure against the workbook's own
+python3 tools/import_workbook.py Finance_Book.xlsx budgetwise-backup.json
+node tests/check_import.js budgetwise-backup.json     # every figure against the workbook's own
 ```
 
 The importer reads both planner sheets, Expense Control (tracked expenses, budgets you changed, what was spent) and
@@ -56,7 +61,7 @@ app shows and compares it with what the workbook saved: 983 of them for Finance 
 ## Google Drive backups
 
 Like a chat app: connect a Google account once (Settings, **Connect Google Drive**), pick how often (daily, weekly,
-monthly) and whether only on Wi-Fi, and a copy of everything goes to a **Monthwise** folder in that Drive, replacing
+monthly) and whether only on Wi-Fi, and a copy of everything goes to a **Budgetwise** folder in that Drive, replacing
 the last one (Drive keeps earlier versions for 30 days: right-click, *Manage versions*). It runs on its own, with the
 app closed. On a new phone, install the app, connect the same account, and it offers the backup before anything
 replaces it. Android's own phone backup keeps a copy too.
@@ -73,13 +78,13 @@ minutes, once, and the same project serves the trip planner too:
 1. Go to [console.cloud.google.com](https://console.cloud.google.com), sign in, and create a project (for example
    "My apps").
 2. *APIs & Services → Library*: find **Google Drive API** and press **Enable**.
-3. *Google Auth Platform* (or *OAuth consent screen*): **Get started**; app name "Monthwise", your email as support
-   and contact; audience **External**. Under *Data access*, **Add or remove scopes** and add
-   `https://www.googleapis.com/auth/drive.file`. Under *Audience*, press **Publish app** (it goes straight to *In
-   production*: `drive.file` needs no review by Google). Left in *Testing*, only test users can connect and Google
-   asks again every week.
+3. *Google Auth Platform* (or *OAuth consent screen*): **Get started**; app name "Budgetwise" (one set up as
+   "Monthwise" works as it is), your email as support and contact; audience **External**. Under *Data access*,
+   **Add or remove scopes** and add `https://www.googleapis.com/auth/drive.file`. Under *Audience*, press **Publish
+   app** (it goes straight to *In production*: `drive.file` needs no review by Google). Left in *Testing*, only test
+   users can connect and Google asks again every week.
 4. *Clients* (or *Credentials → Create credentials → OAuth client ID*): type **Android**.
-   - Monthwise: package name `app.monthwise`
+   - Budgetwise: package name `app.monthwise` (from its first name, Monthwise)
    - Trip planner: another Android client, package name `app.tripplanner`
 
    Both apps are signed with the same key, so both take the same SHA-1:
