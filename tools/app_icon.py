@@ -120,10 +120,11 @@ MARKS = {
         line=frame(35.5, 35.5, 50.5, 50.5) + frame(35.5, 57.5, 50.5, 72.5) + frame(57.5, 57.5, 72.5, 72.5),
         clay=diamond(65, 43, 9.2)),
     # a wallet, its clasp pocket on the right, the snap a clay coin (until December 2026, as Monthwise: a calendar
-    # page, payday lit in clay)
+    # page, payday lit in clay). Centred by eye, not by its box: the body sits a dp left of the middle and the belt
+    # sticks out 4 dp past it, so the wallet reads as centred
     'budget': dict(
-        line=line((71, 47), (71, 38), (31, 38), (31, 74), (71, 74), (71, 65)) + frame(54, 47, 77, 65),
-        clay=disc(63, 56, 4.4)),
+        line=line((74, 46), (74, 37), (32, 37), (32, 73), (74, 73), (74, 64)) + frame(57, 46, 78, 64),
+        clay=disc(66, 55, 4.4)),
     # a television on its stand, the chosen tile's line lit in clay
     'tv': dict(
         line=frame(32, 35, 76, 65) + line((54, 65), (54, 72)) + line((45, 72), (63, 72)),
