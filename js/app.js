@@ -274,23 +274,18 @@
   function renderSpending() {
     const key = ui.periodKey || nowKey(), sp = M.computeSpending(S.data, key), isNow = key === nowKey();
     const per = sp.period;
-    const daysLeft = isNow ? Math.max(1, M.dayNo(per.next) - M.dayNo(today())) : 0;
     const periods = strip('periods', periodChoices().map((k) => { const q = M.keyPeriod(k); return { id: k, label: `${esc(monthName(q.month))} ${String(q.year).slice(2)}`, on: k === key, now: k === nowKey(), attrs: `data-act="period" data-key-period="${k}"` }; }), 'months', T('Pay periods'));
-    const env = sp.envelopes.map((e) => {
+    // each budget as a tile, two to a row: what is left of it (or how far over), a bar of what is spent, its amount
+    const tiles = sp.envelopes.map((e) => {
       const over = e.left < 0;
-      return `<button class="row" data-act="open" data-dlg="envelope" data-name="${esc(e.name)}" data-key="env-${esc(e.name)}">
-        <span class="words"><span class="name">${esc(e.name)}${e.own ? `<span class="tag">${T('Own budget')}</span>` : ''}</span>
-          <span class="detail">${T('{spent} of {budget}', { spent: money(e.spent), budget: money(e.budget) })}</span>
-          <div class="track${over ? ' over' : ''}" aria-hidden="true"><span style="width:${Math.min(100, e.share * 100)}%"></span></div></span>
-        <span class="value${over ? ' over' : ''}">${money(e.left)}<small>${over ? T('over') : T('left')}</small></span>
+      return `<button class="tile" data-act="open" data-dlg="envelope" data-name="${esc(e.name)}" data-key="env-${esc(e.name)}">
+        <span class="tile-name">${esc(e.name)}${e.own ? ` <span class="tag">${T('Own budget')}</span>` : ''}</span>
+        <span class="tile-fig${over ? ' over' : ''}">${money(e.left)}</span>
+        <span class="track${over ? ' over' : ''}" aria-hidden="true"><span style="width:${Math.min(100, e.share * 100)}%"></span></span>
+        <span class="tile-foot">${over ? T('over {budget}', { budget: money(e.budget) }) : T('left of {budget}', { budget: money(e.budget) })}</span>
       </button>`;
     }).join('');
-    const add = `<button class="row add" data-act="open" data-dlg="track" data-key="env-add">${icon('plus', { cls: 'plus' })}<span class="words"><span class="name">${T('Track another expense')}</span></span></button>`;
-    // the whole period under the heading, as a gauge and a line of text: spent so far, as a share of all the budgets
-    const share = sp.budget > 0 ? sp.spent / sp.budget : null;
-    const said = { spent: `<b>${money(sp.spent)}</b>`, p: pct(share), budget: money(sp.budget) };
-    const gauge = `<div class="gauge" data-key="env-gauge"><div class="track${sp.spent > sp.budget ? ' over' : ''}" aria-hidden="true"><span style="width:${Math.min(100, (share || 0) * 100)}%"></span></div>
-        <p>${share != null ? (isNow ? T('{spent} spent so far, {p} of {budget}', said) : T('{spent} spent, {p} of {budget}', said)) : T('Nothing budgeted')}${sp.over ? ' · ' + T('{n} over budget', { n: sp.over }) : ''}</p></div>`;
+    const add = `<button class="tile add" data-act="open" data-dlg="track" data-key="env-add">${icon('plus', { cls: 'plus' })}<span>${T('Track another expense')}</span></button>`;
     // the period's other expenses, ticked off here once paid
     const bills = sp.bills.length ? `<div class="sec-head"><h2 class="section">${T('Bills to pay')}</h2><span class="sec-sum">${money(sp.unpaid)}</span></div>
       <div class="card list">${billRows(sp)}</div><p class="hint">${T('Tick a bill once it is paid.')}</p>` : '';
@@ -300,18 +295,79 @@
         <div class="head-text">
           <span class="kicker">${isNow ? T('Spending · this pay period') : T('Spending · a past pay period')}</span>
           <h1 class="title">${esc(monthName(per.month, 'long'))}</h1>
-          <span class="sub">${esc(range(per))}${isNow ? ` · ${daysTo(daysLeft)} · ${T('{v} a day', { v: money(Math.max(0, sp.budget - sp.spent) / daysLeft) })}` : ''}</span>
+          <span class="sub">${esc(range(per))}</span>
         </div>
         ${backupBtn()}
       </div>
       ${periods}
-      ${isNow ? freeCard(M.computeBalance(S.data, today())) : ''}
-      <div class="sec-head"><h2 class="section">${T('Budgets')}</h2><span class="sec-sum">${money(sp.left)}<small>${T('left')}</small></span></div>
-      ${gauge}
-      <div class="card list">${env}${add}</div>
+      ${isNow ? freeCard(M.computeBalance(S.data, today()), true) : ''}
+      <div class="sec-head"><h2 class="section">${T('Budgets')}</h2><span class="sec-sum">${money(sp.left)}<small>${T('left of {budget}', { budget: money(sp.budget) })}</small></span></div>
+      <div class="tiles">${tiles}${add}</div>
       ${noPlan}
       <p class="hint">${T("A budget is the planner's amount for this month, unless you set your own for this period. Expenses you don't track are bills.")}</p>
+      ${isNow ? paceCard(sp, today()) : ''}
       ${bills}`;
+  }
+
+  /*
+   * The pay period so far as a chart: what the budgets have taken by the end of each day (a line, shaded under), against
+   * an even pace to their total by payday (dashed), and where today's pace would take them by payday (dotted clay). An
+   * expense with no date counts on the period's first day, one dated later than today, on today.
+   */
+  function paceCard(sp, now) {
+    if (!(sp.budget > 0)) return '';
+    const per = sp.period, start = M.dayNo(per.start), len = Math.max(1, M.dayNo(per.next) - start);
+    const day = Math.min(len, Math.max(1, M.dayNo(now) - start + 1));
+    const daily = new Array(day).fill(0);
+    for (const e of sp.envelopes) for (const x of e.entries) {
+      const d = fromIso(x.date), i = d ? M.dayNo(d) - start : 0;
+      daily[Math.max(0, Math.min(day - 1, i))] += typeof x.amount === 'number' && isFinite(x.amount) ? x.amount : 0;
+    }
+    // where today's pace would take the budgets by payday: from the fourth day on (before it, one big shop reads as a pace)
+    const guess = day >= 4 && day < len, proj = (sp.spent / day) * len;
+    const { top, ticks } = niceScale(Math.max(sp.budget, sp.spent, guess ? Math.min(proj, Math.max(sp.budget, sp.spent) * 1.5) : 0) * 1.12);
+    const W = 314, H = 150, pl = 30, X = (i) => pl + (i / len) * (W - pl), Y = (v) => H - (Math.max(0, Math.min(top, v)) / top) * H;
+    const f = (n) => n.toFixed(1);
+    let run = `M${f(X(0))} ${f(Y(0))}`, cum = 0;
+    daily.forEach((v, i) => { cum += v; run += `L${f(X(i + 1))} ${f(Y(cum))}`; });
+    // past the top of the scale, the pace's line stops where it leaves the chart
+    let end = { i: len, v: proj };
+    if (proj > top && proj > sp.spent) end = { i: day + ((len - day) * (top - sp.spent)) / (proj - sp.spent), v: top };
+    const tx = X(day), lbl = (s) => esc(s).toLocaleUpperCase(loc());
+    const out = [];
+    ticks.forEach((v) => out.push(`<path class="grid" d="M${pl} ${f(Y(v))}H${W}"/><text x="${pl - 6}" y="${f(Y(v) + 3.5)}" text-anchor="end">${esc(compact(v))}</text>`));
+    const by = Y(sp.budget), early = tx - pl < 50;
+    out.push(`<path class="budget" d="M${pl} ${f(by)}H${W}"/><path class="even" d="M${f(X(0))} ${f(Y(0))}L${f(X(len))} ${f(Y(sp.budget))}"/>`);
+    out.push(`<path class="area" d="${run}L${f(tx)} ${H}L${f(X(0))} ${H}Z"/><path class="spent" d="${run}"/>`);
+    if (guess) out.push(`<path class="at" d="M${f(tx)} ${f(Y(sp.spent))}L${f(X(end.i))} ${f(Y(end.v))}"/>`);
+    out.push(`<path class="mark" d="M${f(tx)} 0V${H}"/><circle class="dot" cx="${f(tx)}" cy="${f(Y(sp.spent))}" r="4"/><path class="axis" d="M${pl} ${H}H${W}"/>`);
+    // over the lines, ringed in the card's grey so a line that crosses one stops short of it: the budgets' total, named
+    // on the side away from today's mark, and today
+    const right = tx < (pl + W) / 2;
+    out.push(`<text class="soft halo" x="${right ? W : pl + 4}" y="${f(by - 5)}" text-anchor="${right ? 'end' : 'start'}">${T('Budgets {v}', { v: money(sp.budget) })}</text>`);
+    out.push(`<text class="today halo" x="${f(early ? tx + 4 : tx - 4)}" y="9" text-anchor="${early ? 'start' : 'end'}">${lbl(T('Today'))}</text>`);
+    // the dates under it: the payday that opened the period, today, the next payday; today's wins where they would meet
+    const near = 48, xs = [];
+    if (tx - X(0) >= near) xs.push(`<text x="${f(X(0))}" y="${H + 14}" text-anchor="start">${esc(dayMonth(per.start))}</text>`);
+    if (X(len) - tx >= near) xs.push(`<text x="${f(X(len))}" y="${H + 14}" text-anchor="end">${esc(dayMonth(per.next))}</text>`);
+    const anchor = tx - X(0) < 24 ? 'start' : X(len) - tx < 24 ? 'end' : 'middle';
+    xs.push(`<text class="now" x="${f(tx)}" y="${H + 14}" text-anchor="${anchor}">${esc(dayMonth(now))}</text>`);
+    const over = proj > sp.budget, at = { v: `<b class="${over ? 'over' : ''}">${money(proj)}</b>`, d: money(Math.abs(proj - sp.budget)) };
+    return `<div class="card pace" data-key="pace">
+        <div class="pace-head"><div><span class="lbl">${T('Spent this period')}</span><span class="pace-fig">${money(sp.spent)}</span></div>
+          <span class="pace-of">${T('of {budget}', { budget: money(sp.budget) })}<br>${T('in the budgets')}</span></div>
+        <svg class="pace-chart" viewBox="0 0 ${W} ${H + 18}" role="img" aria-label="${T('Spent so far each day of the pay period, against an even pace')}">${out.join('')}${xs.join('')}</svg>
+        <div class="pace-key" aria-hidden="true"><span><i class="k-spent"></i>${T('Spent so far')}</span><span><i class="k-even"></i>${T('Even pace')}</span>${guess ? `<span><i class="k-at"></i>${T('At this pace')}</span>` : ''}</div>
+        ${guess ? `<p class="pace-say">${over ? T('At this pace the budgets reach {v} by payday, {d} over.', at) : T('At this pace the budgets reach {v} by payday, {d} to spare.', at)}</p>` : ''}
+      </div>`;
+  }
+  /** A chart's scale: up to three steps of 1, 2, 2.5 or 5 times a power of ten, the top a whole step at or over `max`. */
+  function niceScale(max) {
+    const mag = Math.pow(10, Math.floor(Math.log10(max / 3)));
+    const step = [1, 2, 2.5, 5, 10].map((k) => k * mag).find((s) => s * 3 >= max);
+    const top = step * Math.ceil(max / step), ticks = [];
+    for (let v = step; v <= top + step / 1e6; v += step) ticks.push(v);
+    return { top, ticks };
   }
 
   /**
@@ -338,7 +394,6 @@
         ${body}
       </button>`;
   }
-  const daysTo = (n) => (n === 1 ? T('1 day to payday') : T('{n} days to payday', { n }));
   /** A pay period's bills: tick one once it is paid; one paid every few months shows what is set aside for it meanwhile. */
   function billRows(sp) {
     return sp.bills.map((x) => x.due ? `<button class="row${x.paid ? ' paid' : ''}" data-act="paid" data-name="${esc(x.name)}" data-key="bill-${esc(x.name)}" aria-pressed="${x.paid}">
@@ -486,14 +541,9 @@
     const now = b.today.getFullYear();
     const pick = years.find((y) => y.year === ui.salYear) || years.find((y) => y.year === now) || years.filter((y) => !y.est).pop() || years[n - 1];
     const sel = years.indexOf(pick), lab = labelled(n, sel);
-    // the scale: up to three steps of 1, 2, 2.5 or 5 times a power of ten, with room over the tallest bar for its figure
+    // the scale, with room over the tallest bar for its figure
     const ends = trend ? [trend.at(years[0].year), trend.at(years[n - 1].year)] : [];
-    const max = Math.max(1, ...years.map((y) => y.average), ...ends) * 1.1;
-    const mag = Math.pow(10, Math.floor(Math.log10(max / 3)));
-    const step = [1, 2, 2.5, 5, 10].map((k) => k * mag).find((s) => s * 3 >= max);
-    const top = step * Math.ceil(max / step);
-    const ticks = [];
-    for (let v = step; v <= top + step / 1e6; v += step) ticks.push(v);
+    const { top, ticks } = niceScale(Math.max(1, ...years.map((y) => y.average), ...ends) * 1.1);
     const H = (v) => (Math.max(0, v) / top) * 100;
     // each year's salaries, all drawn in one place so the chart stays put whichever is shown
     const dated = b.salaries.filter((r) => fromIso(r.date));
@@ -974,7 +1024,7 @@
     const page = $('#page-' + tab);
     if (tab === 'planner') { countFigs(page, 300, MO.SETTLED - 300); growColumns(page); }
     if (tab === 'spending') {
-      const tracks = $$('.track span', page), step = Math.min(40, 360 / Math.max(1, tracks.length));
+      const tracks = $$('.free-run i, .track span', page), step = Math.min(40, 360 / Math.max(1, tracks.length));
       MO.fill(tracks, 380, step, together(380, step));
     }
     if (tab === 'balance') {

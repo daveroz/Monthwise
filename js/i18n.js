@@ -81,23 +81,25 @@
     '{p} of the salary. The salary is the income line marked Salary.': '{p} del salario. El salario es la línea de ingreso marcada como Salario.',
 
     // spending
-    'Pay periods': 'Periodos de pago', 'Own budget': 'Presupuesto propio', '{spent} of {budget}': '{spent} de {budget}',
-    'over': 'de más', 'left': 'quedan', 'Track another expense': 'Llevar otro gasto',
+    'Pay periods': 'Periodos de pago', 'Own budget': 'Presupuesto propio', 'Track another expense': 'Llevar otro gasto',
+    'left of {budget}': 'libres de {budget}', 'over {budget}': 'pasado de {budget}',
+    'Spent this period': 'Gastado en el periodo', 'of {budget}': 'de {budget}', 'in the budgets': 'en los presupuestos',
+    'Budgets {v}': 'Presupuestos {v}', 'Today': 'Hoy', 'Spent so far': 'Gastado hasta hoy', 'Even pace': 'Ritmo parejo',
+    'At this pace': 'A este ritmo',
+    'Spent so far each day of the pay period, against an even pace': 'Lo gastado cada día del periodo, frente a un ritmo parejo',
+    'At this pace the budgets reach {v} by payday, {d} over.': 'A este ritmo los presupuestos llegan a {v} el día de pago: {d} de más.',
+    'At this pace the budgets reach {v} by payday, {d} to spare.': 'A este ritmo los presupuestos llegan a {v} el día de pago: sobran {d}.',
     'There is no {y} planner yet, so budgets start at nothing. Add one on the Planner page.':
       'Aún no hay planeador de {y}, así que los presupuestos empiezan en cero. Agrega uno en la página Planeador.',
     'Spending · this pay period': 'Gastos · este periodo de pago', 'Spending · a past pay period': 'Gastos · un periodo pasado',
-    '{n} days to payday': 'faltan {n} días para el pago',
     'Spent': 'Gastado', 'Bills to pay': 'Por pagar',
-    '{v} a day': '{v} por día',
-    '{spent} spent so far, {p} of {budget}': '{spent} gastado hasta ahora, {p} de {budget}',
-    '{spent} spent, {p} of {budget}': '{spent} gastado, {p} de {budget}', '{v} set aside': '{v} apartados',
+    '{v} set aside': '{v} apartados',
     'Set aside for {month}': 'Apartado para {month}', 'paid every {n} months': 'se paga cada {n} meses',
     'Paid': 'Se paga', 'Every 2 months': 'Cada 2 meses', 'Every 3 months': 'Cada 3 meses', 'Paid in': 'Se paga en',
     'The planner keeps its amount every month. Between payments that amount is set aside on the Balance page; in the month it is paid, the months since the last payment come together to tick off once.':
       'El planeador guarda su valor cada mes. Entre pagos, ese valor queda apartado en la página de Balance; el mes en que se paga, los meses desde el último pago se juntan para marcarlos una sola vez.',
     'Type a sum and only its total is kept: 1200000+350000 keeps 1,550,000. Switch to Sums for a keyboard with + and ×.':
       'Escribe una suma y solo se guarda su total: 1200000+350000 guarda 1.550.000. Cambia a Sumas para un teclado con + y ×.',
-    'Nothing budgeted': 'Nada presupuestado', '{n} over budget': '{n} pasados del presupuesto',
     'Free to use until {d}': 'Libre hasta el {d}', 'Free to use': 'Libre para usar', 'Until {d}': 'Hasta el {d}',
     'How free to use is worked out': 'Cómo se calcula lo libre para usar',
     'The budgets and bills still ahead need more than you have to spend.': 'Los presupuestos y facturas que faltan necesitan más de lo que tienes para gastar.',
@@ -147,7 +149,7 @@
     "{p} of December's": '{p} de lo previsto a diciembre', 'Salary now': 'Salario actual', 'since {when}': 'desde {when}',
     'Add your salary to see it year by year, and its trend.': 'Agrega tu salario para verlo año por año, con su tendencia.',
     'Average that year': 'Promedio del año', 'With an estimate': 'Con un estimado', 'Trend, {v} a year': 'Tendencia, {v} al año',
-    '1 day to payday': 'falta 1 día para el pago', '1 day left': 'queda 1 día', '{n} days left': 'quedan {n} días', 'Paid {d}': 'Pago {d}', 'Day {n} of {t}': 'Día {n} de {t}', 'Payday {d}': 'Próximo pago {d}',
+    '1 day left': 'queda 1 día', '{n} days left': 'quedan {n} días', 'Paid {d}': 'Pago {d}', 'Day {n} of {t}': 'Día {n} de {t}', 'Payday {d}': 'Próximo pago {d}',
 
     // settings and backups
     'Google Drive': 'Google Drive',

@@ -350,13 +350,51 @@ button.st-explain:focus-visible { outline: 1.5px solid var(--accent); outline-of
 .ytotals.mfigs { margin-top: 12px; row-gap: 16px; }
 .ytotals .lbl i { display: inline-block; width: 8px; height: 8px; margin-right: 6px; vertical-align: 0; }
 
-/* the pay period's gauge under the Budgets heading: on the page itself, not a card, so it reads as a reading */
-.gauge { padding: 0 0 16px; }
-.gauge .track { margin-top: 0; height: 6px; }
-.gauge .track span { background: var(--ink); }
-.gauge .track.over span { background: var(--short); }
-.gauge p { margin-top: 10px; font: 400 13px/1.35 var(--font); color: var(--soft); }
-.gauge b { font-weight: 500; color: var(--ink); }
+/* Spending: each budget as a tile, two to a row; the last one adds a budget */
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+button.tile { all: unset; box-sizing: border-box; min-width: 0; display: flex; flex-direction: column; gap: 10px; padding: 14px; background: var(--card); cursor: pointer; }
+button.tile:active { background: #181818; }
+button.tile:focus-visible { outline: 1.5px solid var(--accent); outline-offset: 2px; }
+.tile-name { font: 700 12px/1.3 var(--font); letter-spacing: 0.1em; text-transform: uppercase; color: var(--soft); overflow-wrap: anywhere; }
+.tile-name .tag { vertical-align: 1px; }
+.tile-fig { font: 500 clamp(16px, 5.1vw, 20px)/1 var(--fig); letter-spacing: -0.01em; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tile-fig.over { color: var(--short); }
+.tile .track { margin-top: auto; height: 6px; background: #2A2A2A; }
+.tile-foot { font: 400 12px/1.3 var(--font); color: var(--label); }
+button.tile.add { justify-content: center; align-items: flex-start; border: 1px dashed var(--edge); background: none; font: 400 14px/1.3 var(--font); color: var(--soft); }
+button.tile.add:active { background: var(--card); }
+button.tile.add .plus { width: 16px; height: 16px; }
+
+/* Spending: the pay period so far, against an even pace and where today's pace would end */
+.card.pace { margin-top: 30px; padding: 16px; }
+.pace-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
+.pace-head .lbl { display: block; }
+.pace-fig { display: block; margin-top: 10px; font: 500 30px/1 var(--fig); letter-spacing: -0.02em; color: var(--ink); white-space: nowrap; }
+.pace-of { flex: 0 1 auto; min-width: 0; font: 400 13px/1.35 var(--font); color: var(--soft); text-align: right; }
+.pace-chart { display: block; width: 100%; height: auto; margin-top: 18px; overflow: visible; }
+.pace-chart text { font: 400 10px var(--font); fill: var(--label); }
+.pace-chart text.soft { fill: var(--soft); }
+.pace-chart text.now { fill: var(--ink); }
+.pace-chart text.today { font-size: 9px; letter-spacing: 0.08em; }
+.pace-chart text.halo { paint-order: stroke; stroke: var(--card); stroke-width: 4px; stroke-linejoin: round; }
+.pace-chart .grid { stroke: var(--div); }
+.pace-chart .axis { stroke: var(--tick); }
+.pace-chart .budget { stroke: var(--tick); stroke-dasharray: 2 3; }
+.pace-chart .even { fill: none; stroke: var(--label); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.pace-chart .area { fill: rgba(242, 242, 242, 0.07); }
+.pace-chart .spent { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
+.pace-chart .at { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 2 3; }
+.pace-chart .mark { stroke: var(--ring); stroke-dasharray: 2 3; }
+.pace-chart .dot { fill: var(--ink); stroke: var(--card); stroke-width: 2; }
+.pace-key { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 14px; font: 400 12px/1.2 var(--font); color: var(--soft); }
+.pace-key span { display: inline-flex; align-items: center; gap: 7px; }
+.pace-key i { display: block; width: 16px; }
+.pace-key .k-spent { height: 2px; background: var(--ink); }
+.pace-key .k-even { border-top: 1.5px dashed var(--label); }
+.pace-key .k-at { border-top: 1.5px dotted var(--accent); }
+.pace-say { margin-top: 12px; font: 400 14px/1.45 var(--font); color: var(--soft); }
+.pace-say b { font-weight: 500; color: var(--ink); }
+.pace-say b.over { color: var(--short); }
 
 /* free to use until payday, the main reading on Balance and Spending: the figure and a line on what it means */
 button.free { all: unset; box-sizing: border-box; display: block; width: 100%; margin-top: var(--gap); padding: 16px; background: var(--card); cursor: pointer; }
@@ -506,8 +544,7 @@ button.yweeks { all: unset; box-sizing: border-box; padding: 15px 0 15px 12px; m
 .pot-foot { display: flex; justify-content: space-between; gap: 12px; margin-top: 7px; font: 400 12px/1.25 var(--font); color: var(--label); }
 
 /* the salary year by year: the year read, a bar a year on a light scale with the trend dashed through it, the years */
-.yr { position: relative; padding: 20px 16px 18px; }
-.yr::before { content: ''; position: absolute; top: 0; left: 16px; right: 16px; height: 1px; background: var(--div); }
+.yr { position: relative; padding: 8px 16px 18px; }
 /* the chosen year's salaries under the bars: every year's drawn in the same place and only the chosen one seen, so
    the space is the tallest year's and what follows never moves */
 .yr-recs { display: grid; margin-top: 14px; border-top: 1px solid var(--div); }
