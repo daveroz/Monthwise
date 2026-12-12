@@ -142,6 +142,15 @@
     'New salary': 'Salario nuevo', '{p} on the one before': '{p} sobre el anterior', 'Company': 'Empresa', 'Where': 'Dónde',
     'Since': 'Desde', 'Actual': 'Real', 'Rise on the one before': 'Aumento sobre el anterior', 'Estimated': 'Estimado',
     'Monthly salary': 'Salario mensual',
+    'Balance sections': 'Secciones del balance', 'What you have': 'Lo que tienes', 'Saving': 'Ahorro',
+    'Investments are not counted in it.': 'Las inversiones no cuentan en él.', 'In funds': 'En fondos',
+    "{p} of December's": '{p} de lo previsto a diciembre', 'Salary now': 'Salario actual', 'since {when}': 'desde {when}',
+    'Add your salary to see it year by year, and its trend.': 'Agrega tu salario para verlo año por año, con su tendencia.',
+    'Salary log': 'Historial de salarios', '{year} · average': '{year} · promedio',
+    '{year} · average, with an estimate': '{year} · promedio, con un estimado', 'On the trend': 'En la tendencia',
+    '{p} above the trend': '{p} sobre la tendencia', '{p} below the trend': '{p} bajo la tendencia',
+    'Average that year': 'Promedio del año', 'With an estimate': 'Con un estimado', 'Trend, {v} a year': 'Tendencia, {v} al año',
+    '1 day to payday': 'falta 1 día para el pago', '1 day left': 'queda 1 día', '{n} days left': 'quedan {n} días', 'Paid {d}': 'Pago {d}', 'Day {n} of {t}': 'Día {n} de {t}', 'Payday {d}': 'Próximo pago {d}',
 
     // settings and backups
     'Google Drive': 'Google Drive',

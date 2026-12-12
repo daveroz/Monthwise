@@ -93,7 +93,7 @@
   const groupColour = { income: 'var(--ink)', expense: 'var(--expense)', saving: 'var(--saving)', debt: 'var(--debt)' };
 
   // ---------------------------------------------------------------- state
-  const ui = { tab: 'planner', month: null, dialog: null, scroll: {}, frames: {}, periodKey: null, sums: false, hideRestore: false };
+  const ui = { tab: 'planner', month: null, dialog: null, scroll: {}, frames: {}, periodKey: null, sums: false, hideRestore: false, balTab: 'accounts', salYear: null };
   const settings = () => S.settings;
   const plan = () => S.active;
   const today = () => new Date();
@@ -300,7 +300,7 @@
         <div class="head-text">
           <span class="kicker">${isNow ? T('Spending · this pay period') : T('Spending · a past pay period')}</span>
           <h1 class="title">${esc(monthName(per.month, 'long'))}</h1>
-          <span class="sub">${esc(range(per))}${isNow ? ` · ${T('{n} days to payday', { n: daysLeft })} · ${T('{v} a day', { v: money(Math.max(0, sp.budget - sp.spent) / daysLeft) })}` : ''}</span>
+          <span class="sub">${esc(range(per))}${isNow ? ` · ${daysTo(daysLeft)} · ${T('{v} a day', { v: money(Math.max(0, sp.budget - sp.spent) / daysLeft) })}` : ''}</span>
         </div>
         ${backupBtn()}
       </div>
@@ -317,16 +317,28 @@
   /**
    * Free to use until payday: the main reading on Balance and on Spending. What you have to spend (the everyday
    * accounts, less what is saved in the pots), less what the pay period still needs (what is left in the budgets and
-   * the bills still to pay): one figure and a line on what it means. A tap shows the sum.
+   * the bills still to pay): one figure and a line on what it means. A tap shows the sum. On Balance (`full`) it also
+   * says how many days are left and what that is a day, and shows how far through the pay period today is.
    */
-  function freeCard(b) {
-    const sp = b.spending, free = b.free, short = free < 0;
-    return `<button class="free" data-act="open" data-dlg="free" data-key="free" aria-label="${T('How free to use is worked out')}">
+  function freeCard(b, full) {
+    const sp = b.spending, free = b.free, short = free < 0, per = sp.period;
+    const say = `<span class="free-say">${short ? T('The budgets and bills still ahead need more than you have to spend.') : T('Yours to use once the budgets and bills still ahead are paid.')}</span>`;
+    let body = `<span class="free-fig${short ? ' short' : ''}">${money(free)}</span>${say}`;
+    if (full) {
+      const start = M.dayNo(per.start), next = M.dayNo(per.next), now = M.dayNo(b.today);
+      const left = Math.max(1, next - now), len = Math.max(1, next - start), dayIn = Math.min(len, Math.max(1, now - start + 1));
+      body = `<span class="free-top"><span class="free-fig${short ? ' short' : ''}">${money(free)}</span>
+          <span class="free-pace">${left === 1 ? T('1 day left') : T('{n} days left', { n: left })}${free > 0 ? `<br>${T('{v} a day', { v: money(free / left) })}` : ''}</span></span>
+        ${short ? say : ''}
+        <span class="free-run" aria-hidden="true"><i style="width:${((dayIn / len) * 100).toFixed(2)}%"></i></span>
+        <span class="free-days"><span>${T('Paid {d}', { d: esc(dayMonth(per.start)) })}</span><span>${T('Day {n} of {t}', { n: dayIn, t: len })}</span><span>${T('Payday {d}', { d: esc(dayMonth(per.next)) })}</span></span>`;
+    }
+    return `<button class="free${full ? ' full' : ''}" data-act="open" data-dlg="free" data-key="free" aria-label="${T('How free to use is worked out')}">
         <span class="lbl">${T('Free to use until {d}', { d: esc(longDate(sp.period.next)) })}${icon('info')}</span>
-        <span class="free-fig${short ? ' short' : ''}">${money(free)}</span>
-        <span class="free-say">${short ? T('The budgets and bills still ahead need more than you have to spend.') : T('Yours to use once the budgets and bills still ahead are paid.')}</span>
+        ${body}
       </button>`;
   }
+  const daysTo = (n) => (n === 1 ? T('1 day to payday') : T('{n} days to payday', { n }));
   /** A pay period's bills: tick one once it is paid; one paid every few months shows what is set aside for it meanwhile. */
   function billRows(sp) {
     return sp.bills.map((x) => x.due ? `<button class="row${x.paid ? ' paid' : ''}" data-act="paid" data-name="${esc(x.name)}" data-key="bill-${esc(x.name)}" aria-pressed="${x.paid}">
@@ -337,134 +349,209 @@
   }
 
   // ---------------------------------------------------------------- balance
+  /*
+   * Balance: the free card, then four sections, a tab each (accounts, savings, funds, the salary), each tab showing
+   * its total and a small picture of what is in it; under the tabs, the chosen section. One colour for each kind of
+   * money: ready to spend, set aside, long term (the chart palette checks pass for them on the cards' grey).
+   */
   const kindName = { spending: 'To spend from', savings: 'Savings account', credit: 'Owed on a card', investment: 'Investment, not counted' };
   const fundKind = { pension: 'Pension', severance: 'Severance', other: 'Fund' };
-  function renderBalance() {
-    const b = M.computeBalance(S.data, today());
-    const accounts = b.accounts.map((a) => `<button class="row" data-act="open" data-dlg="account" data-id="${esc(a.id)}" data-key="acct-${esc(a.id)}">
-        <span class="words"><span class="name">${esc(a.name || T('Untitled'))}</span><span class="detail">${T(kindName[a.kind])}</span></span>
-        <span class="value${a.amount ? '' : ' zero'}">${a.kind === 'credit' && a.amount ? '−' : ''}${money(a.amount)}</span></button>`).join('');
-    const pots = b.pots.map((p) => `<button class="row" data-act="open" data-dlg="pot" data-id="${esc(p.id)}" data-key="pot-${esc(p.id)}">
-        <span class="words"><span class="name">${esc(p.name || T('Untitled'))}</span><span class="detail">${T('By December: {v}', { v: money(p.estimate) })}</span></span>
-        <span class="value${p.saved ? '' : ' zero'}">${money(p.saved)}</span></button>`).join('');
-    // a savings account shows with the pots too, and opens the same as it does under Accounts
-    const savingsAccts = b.accounts.filter((a) => a.kind === 'savings').map((a) => `<button class="row" data-act="open" data-dlg="account" data-id="${esc(a.id)}" data-key="sav-${esc(a.id)}">
-        <span class="words"><span class="name">${esc(a.name || T('Untitled'))}</span><span class="detail">${T('Savings account')}</span></span><span class="value${a.amount ? '' : ' zero'}">${money(a.amount)}</span></button>`).join('');
-    const funds = b.funds.map((f) => `<button class="row" data-act="open" data-dlg="fund" data-id="${esc(f.id)}" data-key="fund-${esc(f.id)}">
-        <span class="words"><span class="name">${esc(f.name || T('Untitled'))}</span><span class="detail">${T(fundKind[f.kind])}</span></span><span class="value">${money(f.amount)}</span></button>`).join('');
-    const sal = b.salaries.slice().reverse().map((r) => `<button class="row" data-act="open" data-dlg="salary" data-id="${esc(r.id)}" data-key="sal-${esc(r.id)}">
-        <span class="words"><span class="name">${esc(r.company || T('Untitled'))}${r.est ? `<span class="tag">${T('Estimate')}</span>` : ''}</span><span class="detail">${esc(monthYear(r.date))}${r.rise != null ? ` · ${riseText(r)}` : ''}</span></span>
-        <span class="value">${money(r.amount)}</span></button>`).join('');
-    const add = (dlg, label) => `<button class="row add" data-act="add" data-what="${dlg}" data-key="add-${dlg}">${icon('plus', { cls: 'plus' })}<span class="words"><span class="name">${label}</span></span></button>`;
-    return `
-      <div class="head"><div class="head-text"><span class="kicker">${T('Balance · today')}</span><h1 class="title">${T('Balance')}</h1>
-        <span class="sub">${esc(longDate(today()))}</span></div>${backupBtn()}</div>
-      ${freeCard(b)}
-      <div class="sec-head"><h2 class="section">${T('Accounts')}</h2><span class="sec-sum">${money(b.have)}</span></div>
-      <div class="card list">${accounts}${add('account', T('Add account'))}</div>
-      <div class="sec-head"><h2 class="section">${T('Savings')}</h2><span class="sec-sum">${money(b.saved)}</span></div>
-      <div class="card list">${pots}${savingsAccts}${add('pot', T('Add savings pot'))}</div>
-      <div class="sec-head"><h2 class="section">${T('Funds')}</h2><span class="sec-sum">${money(b.fundsTotal)}</span></div>
-      <div class="card list">${funds}${add('fund', T('Add fund'))}</div>
-      <div class="sec-head"><h2 class="section">${T('Salary')}</h2><span class="sec-sum">${money(b.latestSalary)}</span></div>
-      <div class="card list">${salaryChart(b.salaries)}${sal}${add('salary', T('Add salary'))}</div>`;
-  }
-  /**
-   * The salary over the years. A stepped line, since a salary holds until the next raise, with a dot at each raise and
-   * an estimate dashed; a scale, the years, today, and under them who paid it. Touch or drag along it to read the
-   * salary at any point: it starts on the latest raise that has happened. Under it, how far the salary has come.
-   */
+  const kindColour = { spending: 'var(--c-now)', savings: 'var(--c-aside)', investment: 'var(--c-long)', credit: 'var(--ring)' };
+  const balTabs = [['accounts', 'Accounts', 'card'], ['savings', 'Savings', 'lock'], ['funds', 'Funds', 'history'], ['salary', 'Salary', 'chart']];
   const monthYear = (iso) => { const d = fromIso(iso); return d ? d.toLocaleDateString(loc(), { month: 'short', year: 'numeric' }).replace('.', '') : ''; };
   const riseText = (r) => (r.rise != null ? `${r.rise >= 0 ? '+' : ''}${(r.rise * 100).toFixed(1)}%` : '');
   const compact = (v) => new Intl.NumberFormat(I.lang === 'es' ? 'es-CO' : 'en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(v); // 20M, not 20m
-  function salaryChart(all) {
-    const rows = all.filter((r) => fromIso(r.date));
-    if (rows.length < 2) return '';
-    const at = (r) => +fromIso(r.date), now = Date.now();
-    const t0 = at(rows[0]), end = Math.max(now, at(rows[rows.length - 1]));
-    const t1 = end + Math.max(1, end - t0) * 0.06; // room for the last salary's own step
-    const X = (t) => ((t - t0) / (t1 - t0)) * 100;
-    // the scale: about four steps of 1, 2, 2.5 or 5 times a power of ten
-    const max = Math.max(1, ...rows.map((r) => r.amount));
-    const mag = Math.pow(10, Math.floor(Math.log10(max / 4)));
-    const step = [1, 2, 2.5, 5, 10].map((k) => k * mag).find((s) => s >= max / 4);
-    const top = Math.ceil((max * 1.04) / step) * step;
-    const Y = (v) => 100 - (Math.max(0, v) / top) * 100;
+  const signed = (v) => (Math.round(v) > 0 ? '+' : '') + money(v);
+  const percentOf = (v, total) => (total > 0 ? Math.max(0, Math.min(100, (v / total) * 100)) : 0);
+  const fundShade = (i) => Math.max(0.35, 1 - i * 0.22); // each fund a step lighter, so its colour stays its own
+  const swatch = (c, o, ring) => `<i class="sw${ring ? ' ring' : ''}" style="background:${c}${o != null && o < 1 ? `;opacity:${o}` : ''}" aria-hidden="true"></i>`;
+  /** A bar in parts, 2px apart, each as long as its share: [{ v, c, o }]; parts with nothing in them are left out. */
+  function split(parts, cls) {
+    const live = parts.filter((p) => p.v > 0), total = live.reduce((s, p) => s + p.v, 0);
+    if (!total) return `<span class="bal-split empty ${cls || ''}" aria-hidden="true"></span>`;
+    return `<span class="bal-split ${cls || ''}" aria-hidden="true">${live.map((p) => `<i style="flex:${(p.v / total).toFixed(4)} 1 0;background:${p.c}${p.o != null && p.o < 1 ? `;opacity:${p.o}` : ''}"></i>`).join('')}</span>`;
+  }
+  const addRow = (dlg, label) => `<button class="row add" data-act="add" data-what="${dlg}" data-key="add-${dlg}">${icon('plus', { cls: 'plus' })}<span class="words"><span class="name">${label}</span></span></button>`;
+
+  function renderBalance() {
+    const b = M.computeBalance(S.data, today());
+    const tab = balTabs.some((t) => t[0] === ui.balTab) ? ui.balTab : 'accounts', at = balTabs.findIndex((t) => t[0] === tab);
+    const years = M.salaryYears(b.salaries, b.today), trend = M.salaryTrend(years, b.today);
+    const kindSum = (k) => b.accounts.filter((a) => a.kind === k).reduce((s, a) => s + a.amount, 0);
+    const december = b.pots.reduce((s, p) => s + p.estimate, 0) + kindSum('savings');
+    const figs = { accounts: b.have, savings: b.saved, funds: b.fundsTotal, salary: b.currentSalary ? b.currentSalary.amount : 0 };
+    const minis = {
+      accounts: split(['spending', 'savings', 'investment'].map((k) => ({ v: kindSum(k), c: kindColour[k] }))),
+      savings: `<span class="bal-meter" aria-hidden="true"><i style="width:${percentOf(b.saved, december)}%"></i></span>`,
+      funds: split(b.funds.map((f, i) => ({ v: f.amount, c: 'var(--c-long)', o: fundShade(i) }))),
+      salary: miniYears(years),
+    };
+    const tabsHtml = `<div class="bal-tabs" role="tablist" aria-label="${T('Balance sections')}" style="--at:${at}" data-key="bal-tabs">${balTabs.map(([id, name, ic]) => {
+      const on = id === tab;
+      return `<button type="button" role="tab" class="bal-tab" id="bal-tab-${id}" data-act="bal-tab" data-tab="${id}" data-key="bal-tab-${id}" aria-selected="${on}" aria-controls="bal-panel" aria-label="${esc(T(name))}, ${money(figs[id])}">
+          ${icon(ic, { cls: 'bt-icon', on })}<span class="bt-name">${T(name)}</span><span class="bt-fig">${esc(compact(figs[id]))}</span><span class="bt-mini">${minis[id]}</span></button>`;
+    }).join('')}<span class="bal-glide" aria-hidden="true"></span></div>`;
+    const panel = tab === 'accounts' ? accountsPanel(b, kindSum) : tab === 'savings' ? savingsPanel(b, december) : tab === 'funds' ? fundsPanel(b) : salaryPanel(b, years, trend);
+    return `
+      <div class="head"><div class="head-text"><span class="kicker">${T('Balance · today')}</span><h1 class="title">${T('Balance')}</h1>
+        <span class="sub">${esc(longDate(today()))}</span></div>${backupBtn()}</div>
+      ${freeCard(b, true)}
+      ${tabsHtml}
+      <div class="card bal-panel" id="bal-panel" role="tabpanel" aria-labelledby="bal-tab-${tab}" data-key="bal-panel-${tab}">${panel}</div>`;
+  }
+  /** The salary tab's picture: the last ten years' averages as small columns, an estimate's dimmer. */
+  function miniYears(years) {
+    const last = years.slice(-10), max = Math.max(1, ...last.map((y) => y.average));
+    if (!last.length) return '<span class="bal-split empty" aria-hidden="true"></span>';
+    return `<span class="bt-years" aria-hidden="true">${last.map((y) => `<i${y.est ? ' class="est"' : ''} style="height:${Math.max(10, (y.average / max) * 100).toFixed(1)}%"></i>`).join('')}</span>`;
+  }
+
+  /** Accounts: what you have, in a bar by kind (an investment shown but not counted), then each account. */
+  function accountsPanel(b, kindSum) {
+    const rows = b.accounts.map((a) => `<button class="row" data-act="open" data-dlg="account" data-id="${esc(a.id)}" data-key="acct-${esc(a.id)}">
+        <span class="words"><span class="name">${esc(a.name || T('Untitled'))}</span><span class="detail">${swatch(kindColour[a.kind], null, a.kind === 'credit')}${T(kindName[a.kind])}</span></span>
+        <span class="value${a.amount ? '' : ' zero'}">${a.kind === 'credit' && a.amount ? '−' : ''}${money(a.amount)}</span></button>`).join('');
+    const keyKinds = [['spending', T('To spend')], ['savings', T('Saving')], ['investment', T('Invested')], ['credit', T('Owed')]].filter(([k]) => b.accounts.some((a) => a.kind === k));
+    const key = keyKinds.map(([k, label]) => `<span class="bal-key-row">${swatch(kindColour[k], null, k === 'credit')}<span class="bal-key-name">${label}</span><span class="bal-key-v">${k === 'credit' && kindSum(k) ? '−' : ''}${money(kindSum(k))}</span></span>`).join('');
+    return `<div class="bal-sum">
+        <span class="lbl">${T('What you have')}</span>
+        <span class="bal-fig fig${b.have < 0 ? ' short' : ''}">${money(b.have)}</span>
+        ${b.accounts.length ? `${split(['spending', 'savings', 'investment'].map((k) => ({ v: kindSum(k), c: kindColour[k] })), 'big')}<span class="bal-key">${key}</span>` : ''}
+        ${kindSum('investment') > 0 ? `<span class="bal-note">${T('Investments are not counted in it.')}</span>` : ''}
+      </div>${rows}${addRow('account', T('Add account'))}`;
+  }
+
+  /** Savings: what is saved and how far along December's estimate it is, then each pot with its own bar. */
+  function savingsPanel(b, december) {
+    const pots = b.pots.map((p) => {
+      const has = p.estimate > 0, part = has ? Math.min(1, Math.max(0, p.saved / p.estimate)) : 0;
+      return `<button class="row pot" data-act="open" data-dlg="pot" data-id="${esc(p.id)}" data-key="pot-${esc(p.id)}">
+        <span class="words"><span class="pot-top"><span class="name">${esc(p.name || T('Untitled'))}</span><span class="value${p.saved ? '' : ' zero'}">${money(p.saved)}</span></span>
+          ${has ? `<span class="track pot-track" aria-hidden="true"><span style="width:${(part * 100).toFixed(2)}%"></span></span>` : ''}
+          <span class="pot-foot">${has ? `<span>${T("{p} of December's", { p: pct(part) })}</span>` : ''}<span>${T('By December: {v}', { v: money(p.estimate) })}</span></span></span></button>`;
+    }).join('');
+    // a savings account shows with the pots too, and opens the same as it does under Accounts
+    const accts = b.accounts.filter((a) => a.kind === 'savings').map((a) => `<button class="row" data-act="open" data-dlg="account" data-id="${esc(a.id)}" data-key="sav-${esc(a.id)}">
+        <span class="words"><span class="name">${esc(a.name || T('Untitled'))}</span><span class="detail">${swatch(kindColour.savings)}${T('Savings account')}</span></span><span class="value${a.amount ? '' : ' zero'}">${money(a.amount)}</span></button>`).join('');
+    return `<div class="bal-sum">
+        <span class="lbl">${T('Saved')}</span>
+        <span class="bal-fig fig">${money(b.saved)}</span>
+        ${december > 0 ? `<span class="track bal-prog" aria-hidden="true"><span style="width:${percentOf(b.saved, december).toFixed(2)}%"></span></span>
+        <span class="pot-foot"><span>${T("{p} of December's", { p: pct(b.saved / december) })}</span><span>${T('By December: {v}', { v: money(december) })}</span></span>` : ''}
+      </div>${pots}${accts}${addRow('pot', T('Add savings pot'))}`;
+  }
+
+  /** Funds: what is in them, a bar with a part for each, then each fund. */
+  function fundsPanel(b) {
+    const rows = b.funds.map((f, i) => `<button class="row" data-act="open" data-dlg="fund" data-id="${esc(f.id)}" data-key="fund-${esc(f.id)}">
+        <span class="words"><span class="name">${esc(f.name || T('Untitled'))}</span><span class="detail">${swatch('var(--c-long)', fundShade(i))}${T(fundKind[f.kind])}</span></span><span class="value${f.amount ? '' : ' zero'}">${money(f.amount)}</span></button>`).join('');
+    return `<div class="bal-sum">
+        <span class="lbl">${T('In funds')}</span>
+        <span class="bal-fig fig">${money(b.fundsTotal)}</span>
+        ${b.funds.length ? split(b.funds.map((f, i) => ({ v: f.amount, c: 'var(--c-long)', o: fundShade(i) })), 'big') : ''}
+      </div>${rows}${addRow('fund', T('Add fund'))}`;
+  }
+
+  /** Salary: the salary paid now, the average of each year with the trend through them, then every salary. */
+  function salaryPanel(b, years, trend) {
+    const cur = b.currentSalary;
+    const rows = b.salaries.slice().reverse().map((r) => `<button class="row" data-act="open" data-dlg="salary" data-id="${esc(r.id)}" data-key="sal-${esc(r.id)}">
+        <span class="words"><span class="name">${esc(r.company || T('Untitled'))}${r.est ? `<span class="tag">${T('Estimate')}</span>` : ''}</span><span class="detail">${esc(monthYear(r.date))}${r.rise != null ? ` · ${riseText(r)}` : ''}</span></span>
+        <span class="value">${money(r.amount)}</span></button>`).join('');
+    const about = cur ? [esc(cur.company || T('Untitled')), cur.date ? T('since {when}', { when: esc(monthYear(cur.date)) }) : '', riseText(cur)].filter(Boolean).join(' · ') : '';
+    return `<div class="bal-sum">
+        <span class="lbl">${T('Salary now')}</span>
+        ${cur ? `<span class="bal-fig fig">${money(cur.amount)}</span><span class="bal-note">${about}</span>` : `<span class="bal-note">${T('Add your salary to see it year by year, and its trend.')}</span>`}
+      </div>${yearsChart(b, years, trend)}${rows ? `<div class="bal-sub"><span class="lbl b">${T('Salary log')}</span></div>` : ''}${rows}${addRow('salary', T('Add salary'))}`;
+  }
+
+  /*
+   * The salary year by year: a bar for each year's average (a year resting on an estimate hatched), a scale, the
+   * years, and the straight trend through them, dashed. Touch or drag along it (or use the arrow keys) to read a
+   * year: it starts on this one. Under it, what the trend adds a year, and how far the salary has come.
+   */
+  const yearWhen = (y) => (y.est ? T('{year} · average, with an estimate', { year: y.year }) : T('{year} · average', { year: y.year }));
+  function againstTrend(y, trend) {
+    const t = trend ? trend.at(y.year) : 0;
+    if (!(t > 0)) return '';
+    const d = y.average / t - 1;
+    if (Math.abs(d) < 0.005) return T('On the trend');
+    return d > 0 ? T('{p} above the trend', { p: pct(d) }) : T('{p} below the trend', { p: pct(-d) });
+  }
+  const yearSay = (y, trend) => [y.who.join(' · '), againstTrend(y, trend)].filter(Boolean).join(' · ');
+  /** Which bars carry their figure: the chosen one, and the first and the last where there is room beside it. */
+  function labelled(n, sel) {
+    const out = new Set([sel]);
+    if (n <= 18) for (const i of [0, n - 1]) if (n <= 10 || Math.abs(i - sel) >= 2) out.add(i);
+    return out;
+  }
+  function yearsChart(b, years, trend) {
+    const n = years.length;
+    if (n < 2) return '';
+    const now = b.today.getFullYear();
+    const pick = years.find((y) => y.year === ui.salYear) || years.find((y) => y.year === now) || years.filter((y) => !y.est).pop() || years[n - 1];
+    const sel = years.indexOf(pick), lab = labelled(n, sel);
+    // the scale: up to three steps of 1, 2, 2.5 or 5 times a power of ten, with room over the tallest bar for its figure
+    const ends = trend ? [trend.at(years[0].year), trend.at(years[n - 1].year)] : [];
+    const max = Math.max(1, ...years.map((y) => y.average), ...ends) * 1.1;
+    const mag = Math.pow(10, Math.floor(Math.log10(max / 3)));
+    const step = [1, 2, 2.5, 5, 10].map((k) => k * mag).find((s) => s * 3 >= max);
+    const top = step * Math.ceil(max / step);
     const ticks = [];
     for (let v = step; v <= top + step / 1e6; v += step) ticks.push(v);
-    // the line: each salary flat until the next one, the rise at the next one's date; an estimate dashed
-    const pts = rows.map((r, i) => ({ r, i, x: X(at(r)), y: Y(r.amount) }));
-    let line = '', dash = '', area = '';
-    pts.forEach((p, i) => {
-      const next = i + 1 < pts.length ? pts[i + 1] : null, x2 = next ? next.x : 100;
-      const flat = `M${p.x} ${p.y}H${x2}`;
-      if (p.r.est) dash += flat; else { line += flat; area += `M${p.x} 100V${p.y}H${x2}V100Z`; }
-      if (next) { const rise = `M${x2} ${p.y}V${next.y}`; if (next.r.est) dash += rise; else line += rise; }
-    });
-    const real = pts.filter((p) => !p.r.est && at(p.r) <= now);
-    const pick = pts[ui.salaryPick] || real[real.length - 1] || pts[pts.length - 1];
-    const say = (r) => [esc(r.company || T('Untitled')), r.est ? T('Estimate') : '', esc(monthYear(r.date)), riseText(r)].filter(Boolean).join(' · ');
-    const dots = pts.map((p) => `<i class="sal-dot${p.r.est ? ' est' : ''}${p === pick ? ' on' : ''}" style="left:${p.x}%;top:${p.y}%" data-i="${p.i}" data-x="${p.x}" data-amount="${money(p.r.amount)}" data-say="${say(p.r)}" data-who="${groupOf(rows, p.i)}"></i>`).join('');
-    const grid = ticks.map((v) => `<path d="M0 ${Y(v)}H100"/>`).join('');
-    const yLabels = ticks.map((v) => `<span class="sal-y" style="bottom:${100 - Y(v)}%">${esc(compact(v))}</span>`).join('');
-    // the years, every one or every other, at their 1 January
-    const y0 = new Date(t0).getFullYear() + 1, y1 = new Date(t1).getFullYear(), every = y1 - y0 > 6 ? 2 : 1;
-    let years = '';
-    for (let y = y0; y <= y1; y++) {
-      const x = X(+new Date(y, 0, 1));
-      if ((y - y0) % every === 0 && x > 4 && x < 96) years += `<span style="left:${x}%">${y}</span>`;
+    const H = (v) => (Math.max(0, v) / top) * 100;
+    const cols = years.map((y, i) => `<span class="yr-col${i === sel ? ' on' : ''}${lab.has(i) ? ' lab' : ''}${y.est ? ' est' : ''}${i === 0 ? ' first' : ''}${i === n - 1 ? ' last' : ''}" data-i="${i}" data-year="${y.year}" data-when="${esc(yearWhen(y))}" data-fig="${money(y.average)}" data-say="${esc(yearSay(y, trend))}">
+        <span class="yr-bar" style="height:${H(y.average).toFixed(2)}%"></span><span class="yr-val" style="bottom:${H(y.average).toFixed(2)}%">${esc(compact(y.average))}</span></span>`).join('');
+    const xs = years.map((y, i) => `<span class="${i === sel ? 'on' : ''}${n > 12 && (n - 1 - i) % 2 ? ' skip' : ''}">${String(y.year).slice(2)}</span>`).join('');
+    // the trend from the first bar's middle to the last one's, cut where it would fall below nothing
+    let line = '';
+    if (trend) {
+      const X = (i) => ((i + 0.5) / n) * 100, Y = (v) => 100 - H(v);
+      const a = { i: 0, v: trend.at(years[0].year) }, z = { i: n - 1, v: trend.at(years[n - 1].year) };
+      const cut = (p, q) => (p.v >= 0 ? p : { i: p.i + (q.i - p.i) * (p.v / (p.v - q.v)), v: 0 });
+      if (a.v >= 0 || z.v >= 0) { const p = cut(a, z), q = cut(z, a); line = `M${X(p.i).toFixed(2)} ${Y(p.v).toFixed(2)}L${X(q.i).toFixed(2)} ${Y(q.v).toFixed(2)}`; }
     }
-    // who paid it: one band per employer, from its first salary to the next employer's
-    const groups = [];
-    rows.forEach((r, i) => { const name = (r.company || '').trim(); if (!groups.length || groups[groups.length - 1].key !== name.toLowerCase()) groups.push({ key: name.toLowerCase(), name: name || T('Untitled'), from: pts[i].x, i }); });
-    const pickGroup = groupOf(rows, pick.i);
-    const bands = groups.map((g, k) => { const to = k + 1 < groups.length ? groups[k + 1].from : 100; return `<span class="${k === pickGroup ? 'on' : ''}" data-g="${k}" style="left:${g.from}%;width:calc(${to - g.from}% - 2px)">${esc(g.name)}</span>`; }).join('');
     // how far it has come: from the first salary to the latest that has happened
+    const real = b.salaries.filter((r) => !r.est && fromIso(r.date) && fromIso(r.date) <= b.today);
     let sum = '';
     if (real.length >= 2) {
-      const a = real[0].r, z = real[real.length - 1].r, yrs = (at(z) - at(a)) / 31557600000, f = a.amount > 0 ? z.amount / a.amount : null;
+      const a = real[0], z = real[real.length - 1], yrs = (fromIso(z.date) - fromIso(a.date)) / 31557600000, f = a.amount > 0 ? z.amount / a.amount : null;
       if (f) sum = T('×{f} since {when}', { f: (Math.round(f * 10) / 10).toLocaleString(loc()), when: esc(monthYear(a.date)) })
         + (yrs >= 1 ? ` · ${T('{p} a year on average', { p: pct(Math.pow(f, 1 / yrs) - 1) })}` : '');
     }
-    const today = X(now);
-    return `<div class="sal-chart">
-        <div class="sal-read" aria-live="polite"><span class="fig">${money(pick.r.amount)}</span><span class="sal-say">${say(pick.r)}</span></div>
-        <div class="sal-plot" aria-hidden="true">
-          ${yLabels}
-          <svg viewBox="0 0 100 100" preserveAspectRatio="none">
-            <g class="sal-grid">${grid}</g><path class="sal-base" d="M0 100H100"/>
-            <path class="sal-area" d="${area}"/><path class="sal-line" d="${line}"/>${dash ? `<path class="sal-line est" d="${dash}"/>` : ''}
-          </svg>
-          ${today > 0 && today < 100 ? `<i class="sal-today" style="left:${today}%"><span>${T('Today')}</span></i>` : ''}
-          <i class="sal-cross" style="left:${pick.x}%"></i>
-          ${dots}
+    const key = `<span><i class="k-bar"></i>${T('Average that year')}</span>${years.some((y) => y.est) ? `<span><i class="k-est"></i>${T('With an estimate')}</span>` : ''}${trend ? `<span><i class="k-trend"></i>${T('Trend, {v} a year', { v: signed(trend.perYear) })}</span>` : ''}`;
+    return `<div class="yr" data-key="yr">
+        <div class="yr-read"><span class="yr-when lbl">${esc(yearWhen(pick))}</span><span class="yr-fig fig">${money(pick.average)}</span><span class="yr-say">${esc(yearSay(pick, trend))}</span></div>
+        <div class="yr-chart" style="--n:${n}">
+          <div class="yr-y" aria-hidden="true">${ticks.map((v) => `<span style="bottom:${H(v).toFixed(2)}%">${esc(compact(v))}</span>`).join('')}</div>
+          <div class="yr-plot">
+            <div class="yr-grid" aria-hidden="true">${ticks.map((v) => `<i style="bottom:${H(v).toFixed(2)}%"></i>`).join('')}</div>
+            <div class="yr-cols" tabindex="0" role="slider" aria-label="${T('Year')}" aria-valuemin="${years[0].year}" aria-valuemax="${years[n - 1].year}" aria-valuenow="${pick.year}" aria-valuetext="${esc(yearWhen(pick))}: ${money(pick.average)}">${cols}</div>
+            ${line ? `<svg class="yr-trend" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${line}"/></svg>` : ''}
+          </div>
+          <div class="yr-x" aria-hidden="true">${xs}</div>
         </div>
-        <div class="sal-x" aria-hidden="true">${years}</div>
-        <div class="sal-who" aria-hidden="true">${bands}</div>
-        ${sum ? `<p class="sal-sum">${sum}</p>` : ''}
+        <div class="yr-key" aria-hidden="true">${key}</div>
+        ${sum ? `<p class="yr-sum">${sum}</p>` : ''}
       </div>`;
   }
-  /** Which employer band a salary falls in. */
-  function groupOf(rows, i) {
-    let g = 0;
-    for (let k = 1; k <= i; k++) if ((rows[k].company || '').trim().toLowerCase() !== (rows[k - 1].company || '').trim().toLowerCase()) g++;
-    return g;
+  /** Reading the salary chart: the year under the finger, or the next one along. */
+  function pickYear(cols, i) {
+    const all = $$('.yr-col', cols), col = all[Math.max(0, Math.min(all.length - 1, i))];
+    if (!col || col.classList.contains('on')) return;
+    const box = cols.closest('.yr'), sel = +col.dataset.i, lab = labelled(all.length, sel);
+    all.forEach((c, k) => { c.classList.toggle('on', c === col); c.classList.toggle('lab', lab.has(k)); });
+    $$('.yr-x span', box).forEach((s, k) => s.classList.toggle('on', k === sel));
+    $('.yr-when', box).textContent = col.dataset.when;
+    $('.yr-fig', box).textContent = col.dataset.fig;
+    $('.yr-say', box).textContent = col.dataset.say;
+    cols.setAttribute('aria-valuenow', col.dataset.year);
+    cols.setAttribute('aria-valuetext', `${col.dataset.when}: ${col.dataset.fig}`);
+    ui.salYear = +col.dataset.year;
   }
-  /** Reading the salary chart: the salary in force where the finger is. */
-  function salaryAt(plot, clientX) {
-    const box = plot.getBoundingClientRect(), x = ((clientX - box.left) / box.width) * 100;
-    const dots = $$('.sal-dot', plot);
-    let pick = dots[0];
-    for (const d of dots) if (+d.dataset.x <= x + 0.5) pick = d;
-    if (!pick || pick.classList.contains('on')) return;
-    const chart = plot.closest('.sal-chart');
-    $$('.sal-dot.on', plot).forEach((d) => d.classList.remove('on'));
-    pick.classList.add('on');
-    $('.sal-cross', plot).style.left = pick.dataset.x + '%';
-    $('.sal-read .fig', chart).textContent = pick.dataset.amount;
-    $('.sal-read .sal-say', chart).textContent = pick.dataset.say;
-    $$('.sal-who span', chart).forEach((b) => b.classList.toggle('on', b.dataset.g === pick.dataset.who));
-    ui.salaryPick = +pick.dataset.i;
+  function yearAt(cols, clientX) {
+    const box = cols.getBoundingClientRect(), n = $$('.yr-col', cols).length;
+    if (box.width > 0) pickYear(cols, Math.floor(((clientX - box.left) / box.width) * n));
   }
   // ---------------------------------------------------------------- settings
   function backupState() {
@@ -892,6 +979,22 @@
       const tracks = $$('.track span', page), step = Math.min(40, 360 / Math.max(1, tracks.length));
       MO.fill(tracks, 380, step, together(380, step));
     }
+    if (tab === 'balance') {
+      // the tabs' small bars and columns and the open section's, all landing together
+      const fills = $$('.free-run i, .bt-mini .bal-split, .bal-meter i, .bal-panel .bal-split, .bal-panel .track span', page), step = Math.min(40, 360 / Math.max(1, fills.length));
+      MO.fill(fills, 380, step, together(380, step));
+      const cols = $$('.bt-years i, .yr-bar', page), cstep = Math.min(30, 300 / Math.max(1, cols.length));
+      MO.grow(cols, 300, cstep, together(300, cstep));
+    }
+  }
+  /** A section of Balance opening under its tab: it rises in, its bars fill and its columns grow, done by 0.9 s. */
+  function panelIn(panel) {
+    if (!panel) return;
+    MO.rise([panel], 0);
+    const end = 900, fills = $$('.bal-split, .track span', panel), step = Math.min(40, 240 / Math.max(1, fills.length));
+    MO.fill(fills, 160, step, (i) => end - 160 - i * step);
+    const cols = $$('.yr-bar', panel), cstep = Math.min(30, 240 / Math.max(1, cols.length));
+    MO.grow(cols, 140, cstep, (i) => end - 140 - i * cstep);
   }
   /** The chosen month's figures under the year's columns count up, landing with them. */
   function countFigs(page, delay, duration) {
@@ -990,6 +1093,14 @@
         window.scrollTo(0, ui.scroll[to] || 0);
         centreChips(false); placeFrames();
         MO.at(tap, () => goTo(to, from));
+        return;
+      }
+      case 'bal-tab': {
+        const to = el.dataset.tab;
+        if (to === ui.balTab) return;
+        ui.balTab = to;
+        render();
+        MO.at(tap, () => panelIn($('#page-balance .bal-panel')));
         return;
       }
       case 'close': closeDialog(); return;
@@ -1331,11 +1442,18 @@
   document.addEventListener('input', (e) => { if (e.target.dataset && e.target.dataset.bind) bind(e.target); });
   // leaving a field that holds a typed sum shows the total it kept
   document.addEventListener('change', (e) => { if (e.target.hasAttribute && e.target.hasAttribute('data-money') && M.isFormula(e.target.value)) render(); });
-  // the salary chart reads the salary where the finger is, and follows it along
+  // the salary chart reads the year under the finger, and follows it along; the arrow keys step a year
   let reading = null;
-  document.addEventListener('pointerdown', (e) => { const plot = e.target.closest && e.target.closest('.sal-plot'); if (plot) { reading = plot; salaryAt(plot, e.clientX); } });
-  document.addEventListener('pointermove', (e) => { if (reading) salaryAt(reading, e.clientX); });
+  document.addEventListener('pointerdown', (e) => { const cols = e.target.closest && e.target.closest('.yr-cols'); if (cols) { reading = cols; yearAt(cols, e.clientX); } });
+  document.addEventListener('pointermove', (e) => { if (reading) yearAt(reading, e.clientX); });
   for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, () => { reading = null; });
+  document.addEventListener('keydown', (e) => {
+    const cols = e.target.closest && e.target.closest('.yr-cols');
+    if (!cols || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+    e.preventDefault();
+    const on = $('.yr-col.on', cols);
+    pickYear(cols, (on ? +on.dataset.i : 0) + (e.key === 'ArrowRight' ? 1 : -1));
+  });
   document.addEventListener('keydown', (e) => {
     if (!ui.dialog) return;
     if (e.key === 'Escape') { e.preventDefault(); closeDialog(); return; }

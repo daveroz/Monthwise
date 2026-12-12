@@ -177,6 +177,39 @@ test('salaries in order, each estimate worked out from the one before', () => {
   assert.ok(Math.abs(h[2].amount - 11500000) < 1e-6);
 });
 
+test('the salary year by year, and the straight trend through it', () => {
+  const list = [
+    { id: 'a', date: '2024-03-01', company: 'Acme', amount: 3000000 },
+    { id: 'b', date: '2025-07-01', company: 'Acme', amount: 3600000 },
+    { id: 'c', date: '2026-04-01', company: 'Lumen', amount: 4800000 },
+    { id: 'd', date: '2027-03-01', company: 'Lumen', est: true, growth: 0.1 },
+  ];
+  const ys = M.salaryYears(list, new Date(2026, 6, 9));
+  assert.deepStrictEqual(ys.map((y) => [y.year, y.months, y.est]), [[2024, 10, false], [2025, 12, false], [2026, 12, false], [2027, 12, true]]);
+  assert.strictEqual(ys[0].average, 3000000); // from March only
+  assert.strictEqual(ys[1].average, (6 * 3000000 + 6 * 3600000) / 12);
+  assert.strictEqual(ys[2].average, (3 * 3600000 + 9 * 4800000) / 12);
+  assert.deepStrictEqual(ys[2].who, ['Acme', 'Lumen']);
+  assert.ok(Math.abs(ys[3].average - (2 * 4800000 + 10 * 5280000) / 12) < 1e-6); // the estimate: 10% on the one before
+  const t = M.salaryTrend(ys, new Date(2026, 6, 9)); // the estimate's year is left out
+  const xs = [2024, 2025, 2026], vs = ys.slice(0, 3).map((y) => y.average);
+  const mx = 2025, my = (vs[0] + vs[1] + vs[2]) / 3;
+  const slope = ((xs[0] - mx) * (vs[0] - my) + (xs[2] - mx) * (vs[2] - my)) / 2;
+  assert.ok(Math.abs(t.perYear - slope) < 1e-6);
+  assert.ok(Math.abs(t.at(2025) - my) < 1e-6);
+  assert.strictEqual(M.salaryTrend(ys.slice(0, 1), new Date(2026, 6, 9)), null);
+  assert.deepStrictEqual(M.salaryYears([], new Date()), []);
+});
+
+test('the salary paid now: the latest that has started, not an estimate', () => {
+  const st = { settings: S, plans: [], spending: { tracked: [], periods: {} },
+    balance: { accounts: [], pots: [], funds: [], salaries: [
+      { id: 'a', date: '2025-03-01', amount: 3000000 }, { id: 'b', date: '2026-03-01', amount: 3500000 },
+      { id: 'c', date: '2026-09-01', amount: 4000000 }, { id: 'd', date: '2027-03-01', est: true, growth: 0.1 }] } };
+  assert.strictEqual(M.computeBalance(st, new Date(2026, 6, 9)).currentSalary.id, 'b');
+  assert.strictEqual(M.computeBalance(st, new Date(2026, 8, 2)).currentSalary.id, 'c');
+});
+
 test('a bill paid every 2 months: set aside between payments, ticked once for both months, across the new year too', () => {
   const water = (id, v) => ({ id, group: 'expense', name: 'Water', kind: 'fixed', v, every: 2, due: 0 }); // paid Jan, Mar … Nov
   const year = (y, v) => ({ id: 'p' + y, year: y, lines: [water('w' + y, v)] });

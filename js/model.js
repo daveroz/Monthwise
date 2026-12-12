@@ -284,6 +284,46 @@
   }
 
   /*
+   * The salary year by year: the average of the salary in force each month, counted from the first salary's month,
+   * and whether any of those months rests on an estimate. From the first salary's year to this year, or to a later
+   * salary's year. A month after today with no new salary keeps the last one.
+   */
+  const monthNo = (iso) => { const m = /^(\d{4})-(\d{2})/.exec(iso || ''); return m ? +m[1] * 12 + (+m[2] - 1) : null; };
+  function salaryYears(list, today) {
+    const rows = salaryHistory(list).filter((r) => monthNo(r.date) != null);
+    if (!rows.length) return [];
+    const first = monthNo(rows[0].date), last = Math.max((today || new Date()).getFullYear(), Math.floor(monthNo(rows[rows.length - 1].date) / 12));
+    const out = [];
+    for (let y = Math.floor(first / 12); y <= last; y++) {
+      let total = 0, months = 0, est = false;
+      const who = [];
+      for (let mo = y * 12; mo < y * 12 + 12; mo++) {
+        let r = null;
+        for (const x of rows) if (monthNo(x.date) <= mo) r = x;
+        if (!r) continue;
+        total += r.amount; months++;
+        if (r.est) est = true;
+        const name = String(r.company || '').trim();
+        if (name && !who.some((w) => sameName(w, name))) who.push(name);
+      }
+      if (months) out.push({ year: y, average: total / months, months, est, who });
+    }
+    return out;
+  }
+  /**
+   * The straight line that fits the yearly averages best (least squares), over the years up to this one that rest on
+   * no estimate: what it adds a year, and its value in any year. Null with fewer than two such years.
+   */
+  function salaryTrend(years, today) {
+    const now = (today || new Date()).getFullYear();
+    const pts = years.filter((y) => !y.est && y.year <= now);
+    if (pts.length < 2) return null;
+    const mx = sum(pts.map((p) => p.year)) / pts.length, my = sum(pts.map((p) => p.average)) / pts.length;
+    const perYear = sum(pts.map((p) => (p.year - mx) * (p.average - my))) / sum(pts.map((p) => (p.year - mx) ** 2));
+    return { perYear, at: (y) => my + perYear * (y - mx) };
+  }
+
+  /*
    * Where the money stands today: what you have, what is set aside (savings, and what is still to spend or pay in
    * this pay period), what is free; the funds; and each pot's estimate at the end of the year: what is in it, what it
    * counts on (an account, a fund, the latest salary or an amount), and the plan's savings for it still to come this
@@ -299,6 +339,9 @@
     const have = of('spending') + of('savings') - of('credit');
     const salaries = salaryHistory(b.salaries);
     const latestSalary = salaries.length ? salaries[salaries.length - 1].amount : 0;
+    // the salary paid now: the latest that is not an estimate and has started (the first one, if none has yet)
+    const started = salaries.filter((r) => !r.est && (monthNo(r.date) == null || monthNo(r.date) <= now.getFullYear() * 12 + now.getMonth()));
+    const currentSalary = started.length ? started[started.length - 1] : salaries[0] || null;
     const funds = b.funds.map((f) => ({ ...f, amount: num(f.amount) }));
     const year = now.getFullYear();
     const plan = planFor(state, year);
@@ -328,13 +371,13 @@
     return {
       today: now, period: spending.period, spending, accounts, have, owed: of('credit'), invested: of('investment'),
       everyday, potsSaved, spendable: everyday - potsSaved,
-      saved, setAside, free: have - setAside, pots, funds, fundsTotal: sum(funds.map((f) => f.amount)), salaries, latestSalary,
+      saved, setAside, free: have - setAside, pots, funds, fundsTotal: sum(funds.map((f) => f.amount)), salaries, latestSalary, currentSalary,
       planYear: plan ? year : null,
     };
   }
 
   root.MonthModel = {
     GROUPS, MONTHS, ACCOUNT_KINDS, calc, isFormula, roundAway, payday, period, weeks, periodOf, periodKey, keyPeriod,
-    lineValues, computePlan, computeSpending, computeBalance, billEvery, billDue, salaryHistory, planFor, lineNamed, sameName, dayNo,
+    lineValues, computePlan, computeSpending, computeBalance, billEvery, billDue, salaryHistory, salaryYears, salaryTrend, planFor, lineNamed, sameName, dayNo,
   };
 })(typeof window !== 'undefined' ? window : globalThis);
