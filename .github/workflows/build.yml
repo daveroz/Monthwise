@@ -2,7 +2,7 @@ name: Build APK
 # Builds Budgetwise's Android app on every push (and on demand from the Actions tab). Every run uploads Budgetwise.apk
 # as an artifact. Runs on the default branch that are signed with the fixed key also publish it to the "latest"
 # release, which gives a stable download link that always has the newest build:
-# https://github.com/daveroz/Monthwise/releases/download/latest/Budgetwise.apk
+# https://github.com/daveroz/Budgetwise/releases/download/latest/Budgetwise.apk
 on:
   push:
   workflow_dispatch:

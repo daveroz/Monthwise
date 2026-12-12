@@ -3,7 +3,7 @@
 A year's money, month by month, on the phone: the Finance Book workbook as an app, in Nova's look (black, steps of
 grey, one clay accent, the car's lights in its motion). English and Spanish, following the phone.
 
-**Install:** [Budgetwise.apk](https://github.com/daveroz/Monthwise/releases/download/latest/Budgetwise.apk), the
+**Install:** [Budgetwise.apk](https://github.com/daveroz/Budgetwise/releases/download/latest/Budgetwise.apk), the
 newest build, signed with the same key every time, so each one installs over the last.
 
 Until December 2026 the app was called Monthwise. Inside it keeps that name where a change would lose something: its
