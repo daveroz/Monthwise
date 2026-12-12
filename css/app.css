@@ -508,13 +508,16 @@ button.yweeks { all: unset; box-sizing: border-box; padding: 15px 0 15px 12px; m
 .row.pot .pot-top .name { flex: 1; min-width: 0; }
 .pot-track { height: 6px; margin-top: 10px; background: #2A2A2A; }
 .pot-foot { display: flex; justify-content: space-between; gap: 12px; margin-top: 7px; font: 400 12px/1.25 var(--font); color: var(--label); }
-.bal-sub { padding: 20px 16px 10px; }
 
 /* the salary year by year: the year read, a bar a year on a light scale with the trend dashed through it, the years */
 .yr { padding: 0 16px 18px; }
-.yr-read { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 12px; padding-top: 14px; border-top: 1px solid var(--div); }
-.yr-fig { font-size: 20px; white-space: nowrap; }
-.yr-say { flex-basis: 100%; min-height: 1.4em; font: 400 13px/1.4 var(--font); color: var(--soft); }
+/* the chosen year's salaries over the bars: every year's drawn in the same place and only the chosen one seen, so the
+   space is the tallest year's and the chart never moves under the finger */
+.yr-recs { display: grid; border-top: 1px solid var(--div); }
+.yr-rec { grid-area: 1 / 1; visibility: hidden; }
+.yr-rec.on { visibility: visible; }
+.yr-rec .row { padding-left: 0; padding-right: 0; }
+.yr-rec .row + .row::before { left: 0; right: 0; }
 .yr-chart { display: grid; grid-template-columns: 32px minmax(0, 1fr); grid-template-rows: 150px auto; margin-top: 20px; }
 .yr-y { position: relative; grid-column: 1; grid-row: 1; }
 .yr-y span { position: absolute; right: 6px; transform: translateY(50%); font: 400 10px/1 var(--font); color: var(--label); white-space: nowrap; }

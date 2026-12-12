@@ -434,33 +434,37 @@
       </div>${rows}${addRow('fund', T('Add fund'))}`;
   }
 
-  /** Salary: the salary paid now, the average of each year with the trend through them, then every salary. */
+  /** Salary: the salary paid now, then each year's average with the trend through them; a year's salaries read over it. */
   function salaryPanel(b, years, trend) {
-    const cur = b.currentSalary;
-    const rows = b.salaries.slice().reverse().map((r) => `<button class="row" data-act="open" data-dlg="salary" data-id="${esc(r.id)}" data-key="sal-${esc(r.id)}">
-        <span class="words"><span class="name">${esc(r.company || T('Untitled'))}${r.est ? `<span class="tag">${T('Estimate')}</span>` : ''}</span><span class="detail">${esc(monthYear(r.date))}${r.rise != null ? ` · ${riseText(r)}` : ''}</span></span>
-        <span class="value">${money(r.amount)}</span></button>`).join('');
+    const cur = b.currentSalary, chart = yearsChart(b, years, trend);
+    // with the chart, each salary is read by touching its year; one with no date, or all of them with no chart, are listed
+    const listed = (chart ? b.salaries.filter((r) => !fromIso(r.date)) : b.salaries.slice().reverse()).map((r) => salaryRow(r)).join('');
     const about = cur ? [esc(cur.company || T('Untitled')), cur.date ? T('since {when}', { when: esc(monthYear(cur.date)) }) : '', riseText(cur)].filter(Boolean).join(' · ') : '';
     return `<div class="bal-sum">
         <span class="lbl">${T('Salary now')}</span>
         ${cur ? `<span class="bal-fig fig">${money(cur.amount)}</span><span class="bal-note">${about}</span>` : `<span class="bal-note">${T('Add your salary to see it year by year, and its trend.')}</span>`}
-      </div>${yearsChart(b, years, trend)}${rows ? `<div class="bal-sub"><span class="lbl b">${T('Salary log')}</span></div>` : ''}${rows}${addRow('salary', T('Add salary'))}`;
+      </div>${chart}${listed}${addRow('salary', T('Add salary'))}`;
+  }
+  /** A salary as a row that opens it: who, the month it started (or, carried into a later year, since when), the rise. */
+  function salaryRow(r, year, carried) {
+    const when = !fromIso(r.date) ? T('No date') : carried ? T('since {when}', { when: esc(monthYear(r.date)) }) : esc(monthYear(r.date));
+    return `<button class="row" data-act="open" data-dlg="salary" data-id="${esc(r.id)}" data-key="sal-${esc(r.id)}${year ? '-' + year : ''}">
+        <span class="words"><span class="name">${esc(r.company || T('Untitled'))}${r.est ? `<span class="tag">${T('Estimate')}</span>` : ''}</span><span class="detail">${when}${r.rise != null ? ` · ${riseText(r)}` : ''}</span></span>
+        <span class="value">${money(r.amount)}</span></button>`;
   }
 
   /*
    * The salary year by year: a bar for each year's average (a year resting on an estimate hatched), a scale, the
    * years, and the straight trend through them, dashed. Touch or drag along it (or use the arrow keys) to read a
-   * year: it starts on this one. Under it, what the trend adds a year, and how far the salary has come.
+   * year: over the bars, the salaries that started that year (or, in a year with none, the one carried into it), each
+   * opening as a tap; it starts on this year. Under it, what the trend adds a year, and how far the salary has come.
    */
-  const yearWhen = (y) => (y.est ? T('{year} · average, with an estimate', { year: y.year }) : T('{year} · average', { year: y.year }));
-  function againstTrend(y, trend) {
-    const t = trend ? trend.at(y.year) : 0;
-    if (!(t > 0)) return '';
-    const d = y.average / t - 1;
-    if (Math.abs(d) < 0.005) return T('On the trend');
-    return d > 0 ? T('{p} above the trend', { p: pct(d) }) : T('{p} below the trend', { p: pct(-d) });
+  /** A year's salaries: those that started in it, or else the one carried into it from before. */
+  function yearSalaries(dated, year) {
+    const started = dated.filter((r) => fromIso(r.date).getFullYear() === year);
+    if (started.length) return { list: started, carried: false };
+    return { list: dated.filter((r) => fromIso(r.date).getFullYear() < year).slice(-1), carried: true };
   }
-  const yearSay = (y, trend) => [y.who.join(' · '), againstTrend(y, trend)].filter(Boolean).join(' · ');
   /** Which bars carry their figure: the chosen one, and the first and the last where there is room beside it. */
   function labelled(n, sel) {
     const out = new Set([sel]);
@@ -482,7 +486,12 @@
     const ticks = [];
     for (let v = step; v <= top + step / 1e6; v += step) ticks.push(v);
     const H = (v) => (Math.max(0, v) / top) * 100;
-    const cols = years.map((y, i) => `<span class="yr-col${i === sel ? ' on' : ''}${lab.has(i) ? ' lab' : ''}${y.est ? ' est' : ''}${i === 0 ? ' first' : ''}${i === n - 1 ? ' last' : ''}" data-i="${i}" data-year="${y.year}" data-when="${esc(yearWhen(y))}" data-fig="${money(y.average)}" data-say="${esc(yearSay(y, trend))}">
+    // each year's salaries, all drawn in one place so the chart stays put whichever is shown
+    const dated = b.salaries.filter((r) => fromIso(r.date));
+    const recs = years.map((y) => yearSalaries(dated, y.year));
+    const said = (i) => `${years[i].year}: ${recs[i].list.map((r) => `${r.company || T('Untitled')} ${money(r.amount)}`).join(', ')}`;
+    const reads = years.map((y, i) => `<div class="yr-rec${i === sel ? ' on' : ''}" data-year="${y.year}">${recs[i].list.map((r) => salaryRow(r, y.year, recs[i].carried)).join('')}</div>`).join('');
+    const cols = years.map((y, i) => `<span class="yr-col${i === sel ? ' on' : ''}${lab.has(i) ? ' lab' : ''}${y.est ? ' est' : ''}${i === 0 ? ' first' : ''}${i === n - 1 ? ' last' : ''}" data-i="${i}" data-year="${y.year}" data-say="${esc(said(i))}">
         <span class="yr-bar" style="height:${H(y.average).toFixed(2)}%"></span><span class="yr-val" style="bottom:${H(y.average).toFixed(2)}%">${esc(compact(y.average))}</span></span>`).join('');
     const xs = years.map((y, i) => `<span class="${i === sel ? 'on' : ''}${n > 12 && (n - 1 - i) % 2 ? ' skip' : ''}">${String(y.year).slice(2)}</span>`).join('');
     // the trend from the first bar's middle to the last one's, cut where it would fall below nothing
@@ -503,12 +512,12 @@
     }
     const key = `<span><i class="k-bar"></i>${T('Average that year')}</span>${years.some((y) => y.est) ? `<span><i class="k-est"></i>${T('With an estimate')}</span>` : ''}${trend ? `<span><i class="k-trend"></i>${T('Trend, {v} a year', { v: signed(trend.perYear) })}</span>` : ''}`;
     return `<div class="yr" data-key="yr">
-        <div class="yr-read"><span class="yr-when lbl">${esc(yearWhen(pick))}</span><span class="yr-fig fig">${money(pick.average)}</span><span class="yr-say">${esc(yearSay(pick, trend))}</span></div>
+        <div class="yr-recs">${reads}</div>
         <div class="yr-chart" style="--n:${n}">
           <div class="yr-y" aria-hidden="true">${ticks.map((v) => `<span style="bottom:${H(v).toFixed(2)}%">${esc(compact(v))}</span>`).join('')}</div>
           <div class="yr-plot">
             <div class="yr-grid" aria-hidden="true">${ticks.map((v) => `<i style="bottom:${H(v).toFixed(2)}%"></i>`).join('')}</div>
-            <div class="yr-cols" tabindex="0" role="slider" aria-label="${T('Year')}" aria-valuemin="${years[0].year}" aria-valuemax="${years[n - 1].year}" aria-valuenow="${pick.year}" aria-valuetext="${esc(yearWhen(pick))}: ${money(pick.average)}">${cols}</div>
+            <div class="yr-cols" tabindex="0" role="slider" aria-label="${T('Year')}" aria-valuemin="${years[0].year}" aria-valuemax="${years[n - 1].year}" aria-valuenow="${pick.year}" aria-valuetext="${esc(said(sel))}">${cols}</div>
             ${line ? `<svg class="yr-trend" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${line}"/></svg>` : ''}
           </div>
           <div class="yr-x" aria-hidden="true">${xs}</div>
@@ -524,11 +533,9 @@
     const box = cols.closest('.yr'), sel = +col.dataset.i, lab = labelled(all.length, sel);
     all.forEach((c, k) => { c.classList.toggle('on', c === col); c.classList.toggle('lab', lab.has(k)); });
     $$('.yr-x span', box).forEach((s, k) => s.classList.toggle('on', k === sel));
-    $('.yr-when', box).textContent = col.dataset.when;
-    $('.yr-fig', box).textContent = col.dataset.fig;
-    $('.yr-say', box).textContent = col.dataset.say;
+    $$('.yr-rec', box).forEach((r) => r.classList.toggle('on', r.dataset.year === col.dataset.year));
     cols.setAttribute('aria-valuenow', col.dataset.year);
-    cols.setAttribute('aria-valuetext', `${col.dataset.when}: ${col.dataset.fig}`);
+    cols.setAttribute('aria-valuetext', col.dataset.say);
     ui.salYear = +col.dataset.year;
   }
   function yearAt(cols, clientX) {
